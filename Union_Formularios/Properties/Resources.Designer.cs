@@ -63,6 +63,16 @@ namespace Union_Formularios.Properties {
         /// <summary>
         ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap barra_grafica {
+            get {
+                object obj = ResourceManager.GetObject("barra-grafica", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap edit {
             get {
                 object obj = ResourceManager.GetObject("edit", resourceCulture);
@@ -143,6 +153,26 @@ namespace Union_Formularios.Properties {
         /// <summary>
         ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
         /// </summary>
+        internal static System.Drawing.Bitmap icon_config_tw {
+            get {
+                object obj = ResourceManager.GetObject("icon-config-tw", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap icon_dgv {
+            get {
+                object obj = ResourceManager.GetObject("icon-dgv", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap icon_download {
             get {
                 object obj = ResourceManager.GetObject("icon_download", resourceCulture);
@@ -156,6 +186,26 @@ namespace Union_Formularios.Properties {
         internal static System.Drawing.Bitmap icon_excel {
             get {
                 object obj = ResourceManager.GetObject("icon-excel", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap icon_grid {
+            get {
+                object obj = ResourceManager.GetObject("icon-grid", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap icon_grid1 {
+            get {
+                object obj = ResourceManager.GetObject("icon-grid1", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
@@ -206,6 +256,16 @@ namespace Union_Formularios.Properties {
         internal static System.Drawing.Bitmap Leorium_logo2_1 {
             get {
                 object obj = ResourceManager.GetObject("Leorium_logo2.1", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Busca un recurso adaptado de tipo System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap Leorium_logo21 {
+            get {
+                object obj = ResourceManager.GetObject("Leorium_logo21", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }

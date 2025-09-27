@@ -9,14 +9,11 @@ namespace Union_Formularios.Formularios
 {
     public partial class Formulario_Seleccionar_Trabajador : Form
     {
-        // Compatibilidad con Mantenimiento (lo de antes)
         public Formulario_Mantenimiento formPadre { get; set; }
-
-        // >>> NUEVO: evento para notificar a cualquier formulario (Reportes, etc.)
         public event Action<int, string> TrabajadorSeleccionado;
 
         // --- Constructores ---
-        public Formulario_Seleccionar_Trabajador()   // <— nuevo, sin parámetros
+        public Formulario_Seleccionar_Trabajador()   
         {
             InitializeComponent();
         }

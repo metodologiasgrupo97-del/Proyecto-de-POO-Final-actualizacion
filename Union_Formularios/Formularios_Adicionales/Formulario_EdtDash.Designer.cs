@@ -31,26 +31,28 @@
             this.label1 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.guna2ShadowPanel1 = new Guna.UI2.WinForms.Guna2ShadowPanel();
-            this.guna2Button5 = new Guna.UI2.WinForms.Guna2Button();
-            this.guna2Button4 = new Guna.UI2.WinForms.Guna2Button();
-            this.btn_Guardar_Datos_factura = new Guna.UI2.WinForms.Guna2Button();
-            this.guna2Button3 = new Guna.UI2.WinForms.Guna2Button();
+            this.guna2TextBox2 = new Guna.UI2.WinForms.Guna2TextBox();
+            this.label13 = new System.Windows.Forms.Label();
+            this.btn_Restablecer = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_Vistaprevia = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_Guardar_Dashboard = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_Quitarlogo = new Guna.UI2.WinForms.Guna2Button();
             this.label12 = new System.Windows.Forms.Label();
             this.label11 = new System.Windows.Forms.Label();
             this.lbl_nom_img = new System.Windows.Forms.Label();
-            this.guna2Button2 = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_Examinar_Logo = new Guna.UI2.WinForms.Guna2Button();
             this.pcb_Logo_Conf = new Guna.UI2.WinForms.Guna2PictureBox();
             this.label10 = new System.Windows.Forms.Label();
             this.guna2Separator2 = new Guna.UI2.WinForms.Guna2Separator();
             this.txt_color_secundario = new Guna.UI2.WinForms.Guna2TextBox();
-            this.guna2Button1 = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_Color_Secundario = new Guna.UI2.WinForms.Guna2Button();
             this.label9 = new System.Windows.Forms.Label();
             this.txt_color_primario = new Guna.UI2.WinForms.Guna2TextBox();
-            this.btn_Cargar_Datos = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_Color_Primario = new Guna.UI2.WinForms.Guna2Button();
             this.label8 = new System.Windows.Forms.Label();
             this.label7 = new System.Windows.Forms.Label();
             this.guna2Separator1 = new Guna.UI2.WinForms.Guna2Separator();
-            this.guna2TextBox1 = new Guna.UI2.WinForms.Guna2TextBox();
+            this.txt_Direccion_Config = new Guna.UI2.WinForms.Guna2TextBox();
             this.label6 = new System.Windows.Forms.Label();
             this.lbl_num_secun_593 = new System.Windows.Forms.Label();
             this.txt_telf_Config = new Guna.UI2.WinForms.Guna2TextBox();
@@ -61,11 +63,18 @@
             this.label3 = new System.Windows.Forms.Label();
             this.txt_Nom_Comercial = new Guna.UI2.WinForms.Guna2TextBox();
             this.guna2ShadowPanel2 = new Guna.UI2.WinForms.Guna2ShadowPanel();
+            this.Panel_Color_Secundario_Preview = new Guna.UI2.WinForms.Guna2Panel();
+            this.Panel_Color_Primario_Preview = new Guna.UI2.WinForms.Guna2Panel();
+            this.Preview_Logo = new Guna.UI2.WinForms.Guna2PictureBox();
+            this.edt_configproducts_dash = new Guna.UI2.WinForms.Guna2Button();
             this.edt_dash_dash = new Guna.UI2.WinForms.Guna2Button();
             this.add_trabajador_dash = new Guna.UI2.WinForms.Guna2Button();
             this.edt_perfil_dash = new Guna.UI2.WinForms.Guna2Button();
             this.guna2ShadowPanel1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pcb_Logo_Conf)).BeginInit();
+            this.guna2ShadowPanel2.SuspendLayout();
+            this.Panel_Color_Primario_Preview.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.Preview_Logo)).BeginInit();
             this.SuspendLayout();
             // 
             // label1
@@ -91,26 +100,28 @@
             // guna2ShadowPanel1
             // 
             this.guna2ShadowPanel1.BackColor = System.Drawing.Color.Transparent;
-            this.guna2ShadowPanel1.Controls.Add(this.guna2Button5);
-            this.guna2ShadowPanel1.Controls.Add(this.guna2Button4);
-            this.guna2ShadowPanel1.Controls.Add(this.btn_Guardar_Datos_factura);
-            this.guna2ShadowPanel1.Controls.Add(this.guna2Button3);
+            this.guna2ShadowPanel1.Controls.Add(this.guna2TextBox2);
+            this.guna2ShadowPanel1.Controls.Add(this.label13);
+            this.guna2ShadowPanel1.Controls.Add(this.btn_Restablecer);
+            this.guna2ShadowPanel1.Controls.Add(this.btn_Vistaprevia);
+            this.guna2ShadowPanel1.Controls.Add(this.btn_Guardar_Dashboard);
+            this.guna2ShadowPanel1.Controls.Add(this.btn_Quitarlogo);
             this.guna2ShadowPanel1.Controls.Add(this.label12);
             this.guna2ShadowPanel1.Controls.Add(this.label11);
             this.guna2ShadowPanel1.Controls.Add(this.lbl_nom_img);
-            this.guna2ShadowPanel1.Controls.Add(this.guna2Button2);
+            this.guna2ShadowPanel1.Controls.Add(this.btn_Examinar_Logo);
             this.guna2ShadowPanel1.Controls.Add(this.pcb_Logo_Conf);
             this.guna2ShadowPanel1.Controls.Add(this.label10);
             this.guna2ShadowPanel1.Controls.Add(this.guna2Separator2);
             this.guna2ShadowPanel1.Controls.Add(this.txt_color_secundario);
-            this.guna2ShadowPanel1.Controls.Add(this.guna2Button1);
+            this.guna2ShadowPanel1.Controls.Add(this.btn_Color_Secundario);
             this.guna2ShadowPanel1.Controls.Add(this.label9);
             this.guna2ShadowPanel1.Controls.Add(this.txt_color_primario);
-            this.guna2ShadowPanel1.Controls.Add(this.btn_Cargar_Datos);
+            this.guna2ShadowPanel1.Controls.Add(this.btn_Color_Primario);
             this.guna2ShadowPanel1.Controls.Add(this.label8);
             this.guna2ShadowPanel1.Controls.Add(this.label7);
             this.guna2ShadowPanel1.Controls.Add(this.guna2Separator1);
-            this.guna2ShadowPanel1.Controls.Add(this.guna2TextBox1);
+            this.guna2ShadowPanel1.Controls.Add(this.txt_Direccion_Config);
             this.guna2ShadowPanel1.Controls.Add(this.label6);
             this.guna2ShadowPanel1.Controls.Add(this.lbl_num_secun_593);
             this.guna2ShadowPanel1.Controls.Add(this.txt_telf_Config);
@@ -129,88 +140,120 @@
             this.guna2ShadowPanel1.Size = new System.Drawing.Size(664, 698);
             this.guna2ShadowPanel1.TabIndex = 7;
             // 
-            // guna2Button5
+            // guna2TextBox2
             // 
-            this.guna2Button5.Animated = true;
-            this.guna2Button5.BorderRadius = 8;
-            this.guna2Button5.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button5.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button5.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
-            this.guna2Button5.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
-            this.guna2Button5.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
-            this.guna2Button5.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold);
-            this.guna2Button5.ForeColor = System.Drawing.Color.Black;
-            this.guna2Button5.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
-            this.guna2Button5.ImageOffset = new System.Drawing.Point(8, -2);
-            this.guna2Button5.ImageSize = new System.Drawing.Size(26, 26);
-            this.guna2Button5.Location = new System.Drawing.Point(202, 628);
-            this.guna2Button5.Name = "guna2Button5";
-            this.guna2Button5.ShadowDecoration.BorderRadius = 14;
-            this.guna2Button5.Size = new System.Drawing.Size(124, 38);
-            this.guna2Button5.TabIndex = 94;
-            this.guna2Button5.Text = "Restablecer";
+            this.guna2TextBox2.Animated = true;
+            this.guna2TextBox2.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.guna2TextBox2.DefaultText = "";
+            this.guna2TextBox2.DisabledState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(208)))), ((int)(((byte)(208)))), ((int)(((byte)(208)))));
+            this.guna2TextBox2.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(226)))), ((int)(((byte)(226)))));
+            this.guna2TextBox2.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(138)))), ((int)(((byte)(138)))), ((int)(((byte)(138)))));
+            this.guna2TextBox2.DisabledState.PlaceholderForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(138)))), ((int)(((byte)(138)))), ((int)(((byte)(138)))));
+            this.guna2TextBox2.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
+            this.guna2TextBox2.Font = new System.Drawing.Font("Montserrat Medium", 9.749999F, System.Drawing.FontStyle.Bold);
+            this.guna2TextBox2.HoverState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
+            this.guna2TextBox2.Location = new System.Drawing.Point(347, 234);
+            this.guna2TextBox2.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.guna2TextBox2.Name = "guna2TextBox2";
+            this.guna2TextBox2.PasswordChar = '\0';
+            this.guna2TextBox2.PlaceholderForeColor = System.Drawing.Color.Gray;
+            this.guna2TextBox2.PlaceholderText = "ejemplo@servicio.com";
+            this.guna2TextBox2.SelectedText = "";
+            this.guna2TextBox2.Size = new System.Drawing.Size(289, 37);
+            this.guna2TextBox2.TabIndex = 96;
             // 
-            // guna2Button4
+            // label13
             // 
-            this.guna2Button4.Animated = true;
-            this.guna2Button4.BorderRadius = 8;
-            this.guna2Button4.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button4.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button4.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
-            this.guna2Button4.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
-            this.guna2Button4.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(18)))), ((int)(((byte)(208)))), ((int)(((byte)(117)))));
-            this.guna2Button4.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold);
-            this.guna2Button4.ForeColor = System.Drawing.Color.White;
-            this.guna2Button4.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
-            this.guna2Button4.ImageOffset = new System.Drawing.Point(8, -2);
-            this.guna2Button4.ImageSize = new System.Drawing.Size(26, 26);
-            this.guna2Button4.Location = new System.Drawing.Point(351, 628);
-            this.guna2Button4.Name = "guna2Button4";
-            this.guna2Button4.ShadowDecoration.BorderRadius = 14;
-            this.guna2Button4.Size = new System.Drawing.Size(113, 38);
-            this.guna2Button4.TabIndex = 93;
-            this.guna2Button4.Text = "Vista previa";
+            this.label13.AutoSize = true;
+            this.label13.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.label13.Location = new System.Drawing.Point(343, 209);
+            this.label13.Name = "label13";
+            this.label13.Size = new System.Drawing.Size(132, 20);
+            this.label13.TabIndex = 95;
+            this.label13.Text = "Correo electrónico";
             // 
-            // btn_Guardar_Datos_factura
+            // btn_Restablecer
             // 
-            this.btn_Guardar_Datos_factura.Animated = true;
-            this.btn_Guardar_Datos_factura.BorderRadius = 8;
-            this.btn_Guardar_Datos_factura.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
-            this.btn_Guardar_Datos_factura.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
-            this.btn_Guardar_Datos_factura.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
-            this.btn_Guardar_Datos_factura.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
-            this.btn_Guardar_Datos_factura.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btn_Guardar_Datos_factura.ForeColor = System.Drawing.Color.White;
-            this.btn_Guardar_Datos_factura.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
-            this.btn_Guardar_Datos_factura.ImageOffset = new System.Drawing.Point(8, -1);
-            this.btn_Guardar_Datos_factura.ImageSize = new System.Drawing.Size(25, 25);
-            this.btn_Guardar_Datos_factura.Location = new System.Drawing.Point(490, 628);
-            this.btn_Guardar_Datos_factura.Name = "btn_Guardar_Datos_factura";
-            this.btn_Guardar_Datos_factura.ShadowDecoration.BorderRadius = 14;
-            this.btn_Guardar_Datos_factura.Size = new System.Drawing.Size(119, 38);
-            this.btn_Guardar_Datos_factura.TabIndex = 92;
-            this.btn_Guardar_Datos_factura.Text = "Guardar";
+            this.btn_Restablecer.Animated = true;
+            this.btn_Restablecer.BorderRadius = 8;
+            this.btn_Restablecer.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Restablecer.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Restablecer.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Restablecer.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Restablecer.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
+            this.btn_Restablecer.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold);
+            this.btn_Restablecer.ForeColor = System.Drawing.Color.Black;
+            this.btn_Restablecer.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Restablecer.ImageOffset = new System.Drawing.Point(8, -2);
+            this.btn_Restablecer.ImageSize = new System.Drawing.Size(26, 26);
+            this.btn_Restablecer.Location = new System.Drawing.Point(202, 628);
+            this.btn_Restablecer.Name = "btn_Restablecer";
+            this.btn_Restablecer.ShadowDecoration.BorderRadius = 14;
+            this.btn_Restablecer.Size = new System.Drawing.Size(124, 38);
+            this.btn_Restablecer.TabIndex = 94;
+            this.btn_Restablecer.Text = "Restablecer";
             // 
-            // guna2Button3
+            // btn_Vistaprevia
             // 
-            this.guna2Button3.Animated = true;
-            this.guna2Button3.BorderRadius = 8;
-            this.guna2Button3.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button3.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button3.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
-            this.guna2Button3.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
-            this.guna2Button3.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(52)))), ((int)(((byte)(70)))));
-            this.guna2Button3.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold);
-            this.guna2Button3.ForeColor = System.Drawing.Color.White;
-            this.guna2Button3.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
-            this.guna2Button3.ImageOffset = new System.Drawing.Point(8, -2);
-            this.guna2Button3.ImageSize = new System.Drawing.Size(26, 26);
-            this.guna2Button3.Location = new System.Drawing.Point(491, 528);
-            this.guna2Button3.Name = "guna2Button3";
-            this.guna2Button3.ShadowDecoration.BorderRadius = 14;
-            this.guna2Button3.Size = new System.Drawing.Size(119, 28);
-            this.guna2Button3.TabIndex = 91;
-            this.guna2Button3.Text = "Quitar logo";
+            this.btn_Vistaprevia.Animated = true;
+            this.btn_Vistaprevia.BorderRadius = 8;
+            this.btn_Vistaprevia.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Vistaprevia.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Vistaprevia.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Vistaprevia.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Vistaprevia.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(18)))), ((int)(((byte)(208)))), ((int)(((byte)(117)))));
+            this.btn_Vistaprevia.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold);
+            this.btn_Vistaprevia.ForeColor = System.Drawing.Color.White;
+            this.btn_Vistaprevia.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Vistaprevia.ImageOffset = new System.Drawing.Point(8, -2);
+            this.btn_Vistaprevia.ImageSize = new System.Drawing.Size(26, 26);
+            this.btn_Vistaprevia.Location = new System.Drawing.Point(351, 628);
+            this.btn_Vistaprevia.Name = "btn_Vistaprevia";
+            this.btn_Vistaprevia.ShadowDecoration.BorderRadius = 14;
+            this.btn_Vistaprevia.Size = new System.Drawing.Size(113, 38);
+            this.btn_Vistaprevia.TabIndex = 93;
+            this.btn_Vistaprevia.Text = "Vista previa";
+            // 
+            // btn_Guardar_Dashboard
+            // 
+            this.btn_Guardar_Dashboard.Animated = true;
+            this.btn_Guardar_Dashboard.BorderRadius = 8;
+            this.btn_Guardar_Dashboard.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Guardar_Dashboard.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Guardar_Dashboard.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Guardar_Dashboard.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Guardar_Dashboard.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btn_Guardar_Dashboard.ForeColor = System.Drawing.Color.White;
+            this.btn_Guardar_Dashboard.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Guardar_Dashboard.ImageOffset = new System.Drawing.Point(8, -1);
+            this.btn_Guardar_Dashboard.ImageSize = new System.Drawing.Size(25, 25);
+            this.btn_Guardar_Dashboard.Location = new System.Drawing.Point(490, 628);
+            this.btn_Guardar_Dashboard.Name = "btn_Guardar_Dashboard";
+            this.btn_Guardar_Dashboard.ShadowDecoration.BorderRadius = 14;
+            this.btn_Guardar_Dashboard.Size = new System.Drawing.Size(119, 38);
+            this.btn_Guardar_Dashboard.TabIndex = 92;
+            this.btn_Guardar_Dashboard.Text = "Guardar";
+            // 
+            // btn_Quitarlogo
+            // 
+            this.btn_Quitarlogo.Animated = true;
+            this.btn_Quitarlogo.BorderRadius = 8;
+            this.btn_Quitarlogo.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Quitarlogo.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Quitarlogo.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Quitarlogo.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Quitarlogo.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(52)))), ((int)(((byte)(70)))));
+            this.btn_Quitarlogo.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold);
+            this.btn_Quitarlogo.ForeColor = System.Drawing.Color.White;
+            this.btn_Quitarlogo.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Quitarlogo.ImageOffset = new System.Drawing.Point(8, -2);
+            this.btn_Quitarlogo.ImageSize = new System.Drawing.Size(26, 26);
+            this.btn_Quitarlogo.Location = new System.Drawing.Point(491, 528);
+            this.btn_Quitarlogo.Name = "btn_Quitarlogo";
+            this.btn_Quitarlogo.ShadowDecoration.BorderRadius = 14;
+            this.btn_Quitarlogo.Size = new System.Drawing.Size(119, 28);
+            this.btn_Quitarlogo.TabIndex = 91;
+            this.btn_Quitarlogo.Text = "Quitar logo";
             // 
             // label12
             // 
@@ -242,26 +285,26 @@
             this.lbl_nom_img.TabIndex = 88;
             this.lbl_nom_img.Text = "....................";
             // 
-            // guna2Button2
+            // btn_Examinar_Logo
             // 
-            this.guna2Button2.Animated = true;
-            this.guna2Button2.BorderRadius = 8;
-            this.guna2Button2.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button2.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button2.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
-            this.guna2Button2.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
-            this.guna2Button2.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
-            this.guna2Button2.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold);
-            this.guna2Button2.ForeColor = System.Drawing.Color.Black;
-            this.guna2Button2.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
-            this.guna2Button2.ImageOffset = new System.Drawing.Point(8, -2);
-            this.guna2Button2.ImageSize = new System.Drawing.Size(26, 26);
-            this.guna2Button2.Location = new System.Drawing.Point(202, 528);
-            this.guna2Button2.Name = "guna2Button2";
-            this.guna2Button2.ShadowDecoration.BorderRadius = 14;
-            this.guna2Button2.Size = new System.Drawing.Size(119, 28);
-            this.guna2Button2.TabIndex = 87;
-            this.guna2Button2.Text = "Examinar...";
+            this.btn_Examinar_Logo.Animated = true;
+            this.btn_Examinar_Logo.BorderRadius = 8;
+            this.btn_Examinar_Logo.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Examinar_Logo.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Examinar_Logo.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Examinar_Logo.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Examinar_Logo.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(224)))), ((int)(((byte)(224)))), ((int)(((byte)(224)))));
+            this.btn_Examinar_Logo.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold);
+            this.btn_Examinar_Logo.ForeColor = System.Drawing.Color.Black;
+            this.btn_Examinar_Logo.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Examinar_Logo.ImageOffset = new System.Drawing.Point(8, -2);
+            this.btn_Examinar_Logo.ImageSize = new System.Drawing.Size(26, 26);
+            this.btn_Examinar_Logo.Location = new System.Drawing.Point(202, 528);
+            this.btn_Examinar_Logo.Name = "btn_Examinar_Logo";
+            this.btn_Examinar_Logo.ShadowDecoration.BorderRadius = 14;
+            this.btn_Examinar_Logo.Size = new System.Drawing.Size(119, 28);
+            this.btn_Examinar_Logo.TabIndex = 87;
+            this.btn_Examinar_Logo.Text = "Examinar...";
             // 
             // pcb_Logo_Conf
             // 
@@ -316,25 +359,25 @@
             this.txt_color_secundario.Size = new System.Drawing.Size(118, 38);
             this.txt_color_secundario.TabIndex = 83;
             // 
-            // guna2Button1
+            // btn_Color_Secundario
             // 
-            this.guna2Button1.Animated = true;
-            this.guna2Button1.BorderRadius = 8;
-            this.guna2Button1.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button1.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button1.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
-            this.guna2Button1.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
-            this.guna2Button1.FillColor = System.Drawing.Color.Gainsboro;
-            this.guna2Button1.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
-            this.guna2Button1.ForeColor = System.Drawing.Color.White;
-            this.guna2Button1.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
-            this.guna2Button1.ImageOffset = new System.Drawing.Point(8, -2);
-            this.guna2Button1.ImageSize = new System.Drawing.Size(26, 26);
-            this.guna2Button1.Location = new System.Drawing.Point(337, 395);
-            this.guna2Button1.Name = "guna2Button1";
-            this.guna2Button1.ShadowDecoration.BorderRadius = 14;
-            this.guna2Button1.Size = new System.Drawing.Size(147, 38);
-            this.guna2Button1.TabIndex = 82;
+            this.btn_Color_Secundario.Animated = true;
+            this.btn_Color_Secundario.BorderRadius = 8;
+            this.btn_Color_Secundario.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Color_Secundario.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Color_Secundario.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Color_Secundario.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Color_Secundario.FillColor = System.Drawing.Color.Transparent;
+            this.btn_Color_Secundario.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.btn_Color_Secundario.ForeColor = System.Drawing.Color.White;
+            this.btn_Color_Secundario.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Color_Secundario.ImageOffset = new System.Drawing.Point(8, -2);
+            this.btn_Color_Secundario.ImageSize = new System.Drawing.Size(26, 26);
+            this.btn_Color_Secundario.Location = new System.Drawing.Point(337, 395);
+            this.btn_Color_Secundario.Name = "btn_Color_Secundario";
+            this.btn_Color_Secundario.ShadowDecoration.BorderRadius = 14;
+            this.btn_Color_Secundario.Size = new System.Drawing.Size(147, 38);
+            this.btn_Color_Secundario.TabIndex = 82;
             // 
             // label9
             // 
@@ -368,25 +411,25 @@
             this.txt_color_primario.Size = new System.Drawing.Size(118, 38);
             this.txt_color_primario.TabIndex = 80;
             // 
-            // btn_Cargar_Datos
+            // btn_Color_Primario
             // 
-            this.btn_Cargar_Datos.Animated = true;
-            this.btn_Cargar_Datos.BorderRadius = 8;
-            this.btn_Cargar_Datos.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
-            this.btn_Cargar_Datos.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
-            this.btn_Cargar_Datos.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
-            this.btn_Cargar_Datos.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
-            this.btn_Cargar_Datos.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(67)))), ((int)(((byte)(190)))));
-            this.btn_Cargar_Datos.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
-            this.btn_Cargar_Datos.ForeColor = System.Drawing.Color.White;
-            this.btn_Cargar_Datos.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
-            this.btn_Cargar_Datos.ImageOffset = new System.Drawing.Point(8, -2);
-            this.btn_Cargar_Datos.ImageSize = new System.Drawing.Size(26, 26);
-            this.btn_Cargar_Datos.Location = new System.Drawing.Point(23, 395);
-            this.btn_Cargar_Datos.Name = "btn_Cargar_Datos";
-            this.btn_Cargar_Datos.ShadowDecoration.BorderRadius = 14;
-            this.btn_Cargar_Datos.Size = new System.Drawing.Size(147, 38);
-            this.btn_Cargar_Datos.TabIndex = 79;
+            this.btn_Color_Primario.Animated = true;
+            this.btn_Color_Primario.BorderRadius = 8;
+            this.btn_Color_Primario.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Color_Primario.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Color_Primario.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Color_Primario.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Color_Primario.FillColor = System.Drawing.Color.Transparent;
+            this.btn_Color_Primario.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.btn_Color_Primario.ForeColor = System.Drawing.Color.White;
+            this.btn_Color_Primario.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Color_Primario.ImageOffset = new System.Drawing.Point(8, -2);
+            this.btn_Color_Primario.ImageSize = new System.Drawing.Size(26, 26);
+            this.btn_Color_Primario.Location = new System.Drawing.Point(23, 395);
+            this.btn_Color_Primario.Name = "btn_Color_Primario";
+            this.btn_Color_Primario.ShadowDecoration.BorderRadius = 14;
+            this.btn_Color_Primario.Size = new System.Drawing.Size(147, 38);
+            this.btn_Color_Primario.TabIndex = 79;
             // 
             // label8
             // 
@@ -410,38 +453,38 @@
             // 
             // guna2Separator1
             // 
-            this.guna2Separator1.Location = new System.Drawing.Point(23, 287);
+            this.guna2Separator1.Location = new System.Drawing.Point(23, 275);
             this.guna2Separator1.Name = "guna2Separator1";
             this.guna2Separator1.Size = new System.Drawing.Size(613, 18);
             this.guna2Separator1.TabIndex = 76;
             // 
-            // guna2TextBox1
+            // txt_Direccion_Config
             // 
-            this.guna2TextBox1.Animated = true;
-            this.guna2TextBox1.Cursor = System.Windows.Forms.Cursors.IBeam;
-            this.guna2TextBox1.DefaultText = "";
-            this.guna2TextBox1.DisabledState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(208)))), ((int)(((byte)(208)))), ((int)(((byte)(208)))));
-            this.guna2TextBox1.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(226)))), ((int)(((byte)(226)))));
-            this.guna2TextBox1.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(138)))), ((int)(((byte)(138)))), ((int)(((byte)(138)))));
-            this.guna2TextBox1.DisabledState.PlaceholderForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(138)))), ((int)(((byte)(138)))), ((int)(((byte)(138)))));
-            this.guna2TextBox1.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
-            this.guna2TextBox1.Font = new System.Drawing.Font("Montserrat Medium", 9.749999F, System.Drawing.FontStyle.Bold);
-            this.guna2TextBox1.HoverState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
-            this.guna2TextBox1.Location = new System.Drawing.Point(23, 246);
-            this.guna2TextBox1.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
-            this.guna2TextBox1.Name = "guna2TextBox1";
-            this.guna2TextBox1.PasswordChar = '\0';
-            this.guna2TextBox1.PlaceholderForeColor = System.Drawing.Color.Gray;
-            this.guna2TextBox1.PlaceholderText = "Av. Siempreviva";
-            this.guna2TextBox1.SelectedText = "";
-            this.guna2TextBox1.Size = new System.Drawing.Size(613, 37);
-            this.guna2TextBox1.TabIndex = 75;
+            this.txt_Direccion_Config.Animated = true;
+            this.txt_Direccion_Config.Cursor = System.Windows.Forms.Cursors.IBeam;
+            this.txt_Direccion_Config.DefaultText = "";
+            this.txt_Direccion_Config.DisabledState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(208)))), ((int)(((byte)(208)))), ((int)(((byte)(208)))));
+            this.txt_Direccion_Config.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(226)))), ((int)(((byte)(226)))), ((int)(((byte)(226)))));
+            this.txt_Direccion_Config.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(138)))), ((int)(((byte)(138)))), ((int)(((byte)(138)))));
+            this.txt_Direccion_Config.DisabledState.PlaceholderForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(138)))), ((int)(((byte)(138)))), ((int)(((byte)(138)))));
+            this.txt_Direccion_Config.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
+            this.txt_Direccion_Config.Font = new System.Drawing.Font("Montserrat Medium", 9.749999F, System.Drawing.FontStyle.Bold);
+            this.txt_Direccion_Config.HoverState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
+            this.txt_Direccion_Config.Location = new System.Drawing.Point(23, 234);
+            this.txt_Direccion_Config.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
+            this.txt_Direccion_Config.Name = "txt_Direccion_Config";
+            this.txt_Direccion_Config.PasswordChar = '\0';
+            this.txt_Direccion_Config.PlaceholderForeColor = System.Drawing.Color.Gray;
+            this.txt_Direccion_Config.PlaceholderText = "Av. Siempreviva";
+            this.txt_Direccion_Config.SelectedText = "";
+            this.txt_Direccion_Config.Size = new System.Drawing.Size(289, 37);
+            this.txt_Direccion_Config.TabIndex = 75;
             // 
             // label6
             // 
             this.label6.AutoSize = true;
             this.label6.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label6.Location = new System.Drawing.Point(19, 221);
+            this.label6.Location = new System.Drawing.Point(19, 209);
             this.label6.Name = "label6";
             this.label6.Size = new System.Drawing.Size(74, 20);
             this.label6.TabIndex = 74;
@@ -452,7 +495,7 @@
             this.lbl_num_secun_593.AutoSize = true;
             this.lbl_num_secun_593.BackColor = System.Drawing.Color.White;
             this.lbl_num_secun_593.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
-            this.lbl_num_secun_593.Location = new System.Drawing.Point(360, 173);
+            this.lbl_num_secun_593.Location = new System.Drawing.Point(359, 172);
             this.lbl_num_secun_593.Name = "lbl_num_secun_593";
             this.lbl_num_secun_593.Size = new System.Drawing.Size(49, 25);
             this.lbl_num_secun_593.TabIndex = 73;
@@ -471,7 +514,7 @@
             this.txt_telf_Config.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
             this.txt_telf_Config.Font = new System.Drawing.Font("Montserrat Medium", 9.749999F, System.Drawing.FontStyle.Bold);
             this.txt_telf_Config.HoverState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
-            this.txt_telf_Config.Location = new System.Drawing.Point(347, 163);
+            this.txt_telf_Config.Location = new System.Drawing.Point(347, 165);
             this.txt_telf_Config.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.txt_telf_Config.MaxLength = 10;
             this.txt_telf_Config.Name = "txt_telf_Config";
@@ -479,7 +522,7 @@
             this.txt_telf_Config.PlaceholderForeColor = System.Drawing.Color.Gray;
             this.txt_telf_Config.PlaceholderText = "(09) 9876543 ";
             this.txt_telf_Config.SelectedText = "";
-            this.txt_telf_Config.Size = new System.Drawing.Size(289, 44);
+            this.txt_telf_Config.Size = new System.Drawing.Size(289, 37);
             this.txt_telf_Config.TabIndex = 13;
             this.txt_telf_Config.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             this.txt_telf_Config.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.guna2TextBox3_KeyPress);
@@ -488,11 +531,11 @@
             // 
             this.label5.AutoSize = true;
             this.label5.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label5.Location = new System.Drawing.Point(343, 138);
+            this.label5.Location = new System.Drawing.Point(343, 140);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(66, 20);
+            this.label5.Size = new System.Drawing.Size(166, 20);
             this.label5.TabIndex = 12;
-            this.label5.Text = "Teléfono";
+            this.label5.Text = "Teléfono de la empresa";
             // 
             // txt_RUC_Config
             // 
@@ -506,7 +549,7 @@
             this.txt_RUC_Config.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
             this.txt_RUC_Config.Font = new System.Drawing.Font("Montserrat Medium", 9.749999F, System.Drawing.FontStyle.Bold);
             this.txt_RUC_Config.HoverState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
-            this.txt_RUC_Config.Location = new System.Drawing.Point(23, 163);
+            this.txt_RUC_Config.Location = new System.Drawing.Point(23, 165);
             this.txt_RUC_Config.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.txt_RUC_Config.MaxLength = 13;
             this.txt_RUC_Config.Name = "txt_RUC_Config";
@@ -514,7 +557,7 @@
             this.txt_RUC_Config.PlaceholderForeColor = System.Drawing.Color.Gray;
             this.txt_RUC_Config.PlaceholderText = "0999999999001";
             this.txt_RUC_Config.SelectedText = "";
-            this.txt_RUC_Config.Size = new System.Drawing.Size(289, 44);
+            this.txt_RUC_Config.Size = new System.Drawing.Size(289, 37);
             this.txt_RUC_Config.TabIndex = 11;
             this.txt_RUC_Config.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             this.txt_RUC_Config.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_RUC_Config_KeyPress);
@@ -523,7 +566,7 @@
             // 
             this.label4.AutoSize = true;
             this.label4.Font = new System.Drawing.Font("Montserrat SemiBold", 9.749999F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label4.Location = new System.Drawing.Point(19, 138);
+            this.label4.Location = new System.Drawing.Point(19, 140);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(44, 20);
             this.label4.TabIndex = 10;
@@ -586,12 +629,68 @@
             // guna2ShadowPanel2
             // 
             this.guna2ShadowPanel2.BackColor = System.Drawing.Color.Transparent;
+            this.guna2ShadowPanel2.Controls.Add(this.Panel_Color_Secundario_Preview);
+            this.guna2ShadowPanel2.Controls.Add(this.Panel_Color_Primario_Preview);
             this.guna2ShadowPanel2.FillColor = System.Drawing.Color.White;
             this.guna2ShadowPanel2.Location = new System.Drawing.Point(682, 72);
             this.guna2ShadowPanel2.Name = "guna2ShadowPanel2";
             this.guna2ShadowPanel2.ShadowColor = System.Drawing.Color.Black;
             this.guna2ShadowPanel2.Size = new System.Drawing.Size(518, 698);
             this.guna2ShadowPanel2.TabIndex = 8;
+            // 
+            // Panel_Color_Secundario_Preview
+            // 
+            this.Panel_Color_Secundario_Preview.BackColor = System.Drawing.Color.Gainsboro;
+            this.Panel_Color_Secundario_Preview.ForeColor = System.Drawing.SystemColors.ControlText;
+            this.Panel_Color_Secundario_Preview.Location = new System.Drawing.Point(170, 28);
+            this.Panel_Color_Secundario_Preview.Name = "Panel_Color_Secundario_Preview";
+            this.Panel_Color_Secundario_Preview.Size = new System.Drawing.Size(293, 74);
+            this.Panel_Color_Secundario_Preview.TabIndex = 97;
+            // 
+            // Panel_Color_Primario_Preview
+            // 
+            this.Panel_Color_Primario_Preview.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(51)))), ((int)(((byte)(67)))), ((int)(((byte)(190)))));
+            this.Panel_Color_Primario_Preview.Controls.Add(this.Preview_Logo);
+            this.Panel_Color_Primario_Preview.ForeColor = System.Drawing.SystemColors.ControlText;
+            this.Panel_Color_Primario_Preview.Location = new System.Drawing.Point(29, 28);
+            this.Panel_Color_Primario_Preview.Name = "Panel_Color_Primario_Preview";
+            this.Panel_Color_Primario_Preview.Size = new System.Drawing.Size(141, 313);
+            this.Panel_Color_Primario_Preview.TabIndex = 0;
+            // 
+            // Preview_Logo
+            // 
+            this.Preview_Logo.BackColor = System.Drawing.Color.Transparent;
+            this.Preview_Logo.BorderRadius = 2;
+            this.Preview_Logo.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            this.Preview_Logo.FillColor = System.Drawing.Color.Transparent;
+            this.Preview_Logo.ImageRotate = 0F;
+            this.Preview_Logo.Location = new System.Drawing.Point(11, 10);
+            this.Preview_Logo.Name = "Preview_Logo";
+            this.Preview_Logo.Size = new System.Drawing.Size(122, 64);
+            this.Preview_Logo.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
+            this.Preview_Logo.TabIndex = 96;
+            this.Preview_Logo.TabStop = false;
+            this.Preview_Logo.UseTransparentBackground = true;
+            // 
+            // edt_configproducts_dash
+            // 
+            this.edt_configproducts_dash.Animated = true;
+            this.edt_configproducts_dash.BackColor = System.Drawing.Color.Transparent;
+            this.edt_configproducts_dash.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.edt_configproducts_dash.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.edt_configproducts_dash.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.edt_configproducts_dash.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.edt_configproducts_dash.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(133)))), ((int)(((byte)(79)))), ((int)(((byte)(166)))));
+            this.edt_configproducts_dash.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.edt_configproducts_dash.ForeColor = System.Drawing.Color.White;
+            this.edt_configproducts_dash.Image = global::Union_Formularios.Properties.Resources.icon_config_tw;
+            this.edt_configproducts_dash.ImageSize = new System.Drawing.Size(30, 30);
+            this.edt_configproducts_dash.Location = new System.Drawing.Point(672, 8);
+            this.edt_configproducts_dash.Name = "edt_configproducts_dash";
+            this.edt_configproducts_dash.Size = new System.Drawing.Size(270, 61);
+            this.edt_configproducts_dash.TabIndex = 52;
+            this.edt_configproducts_dash.Text = "Configurar Productos";
+            this.edt_configproducts_dash.Click += new System.EventHandler(this.edt_configproducts_dash_Click);
             // 
             // edt_dash_dash
             // 
@@ -657,6 +756,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1212, 793);
+            this.Controls.Add(this.edt_configproducts_dash);
             this.Controls.Add(this.edt_dash_dash);
             this.Controls.Add(this.add_trabajador_dash);
             this.Controls.Add(this.edt_perfil_dash);
@@ -667,6 +767,9 @@
             this.guna2ShadowPanel1.ResumeLayout(false);
             this.guna2ShadowPanel1.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pcb_Logo_Conf)).EndInit();
+            this.guna2ShadowPanel2.ResumeLayout(false);
+            this.Panel_Color_Primario_Preview.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.Preview_Logo)).EndInit();
             this.ResumeLayout(false);
 
         }
@@ -687,27 +790,33 @@
         private System.Windows.Forms.Label label8;
         private System.Windows.Forms.Label label7;
         private Guna.UI2.WinForms.Guna2Separator guna2Separator1;
-        private Guna.UI2.WinForms.Guna2TextBox guna2TextBox1;
+        private Guna.UI2.WinForms.Guna2TextBox txt_Direccion_Config;
         private System.Windows.Forms.Label label6;
-        private Guna.UI2.WinForms.Guna2Button btn_Cargar_Datos;
+        private Guna.UI2.WinForms.Guna2Button btn_Color_Primario;
         private Guna.UI2.WinForms.Guna2TextBox txt_color_primario;
         private Guna.UI2.WinForms.Guna2TextBox txt_color_secundario;
-        private Guna.UI2.WinForms.Guna2Button guna2Button1;
+        private Guna.UI2.WinForms.Guna2Button btn_Color_Secundario;
         private System.Windows.Forms.Label label9;
         private System.Windows.Forms.Label lbl_nom_img;
-        private Guna.UI2.WinForms.Guna2Button guna2Button2;
+        private Guna.UI2.WinForms.Guna2Button btn_Examinar_Logo;
         private Guna.UI2.WinForms.Guna2PictureBox pcb_Logo_Conf;
         private System.Windows.Forms.Label label10;
         private Guna.UI2.WinForms.Guna2Separator guna2Separator2;
-        private Guna.UI2.WinForms.Guna2Button guna2Button3;
+        private Guna.UI2.WinForms.Guna2Button btn_Quitarlogo;
         private System.Windows.Forms.Label label12;
         private System.Windows.Forms.Label label11;
-        private Guna.UI2.WinForms.Guna2Button guna2Button5;
-        private Guna.UI2.WinForms.Guna2Button guna2Button4;
-        private Guna.UI2.WinForms.Guna2Button btn_Guardar_Datos_factura;
+        private Guna.UI2.WinForms.Guna2Button btn_Restablecer;
+        private Guna.UI2.WinForms.Guna2Button btn_Vistaprevia;
+        private Guna.UI2.WinForms.Guna2Button btn_Guardar_Dashboard;
         private Guna.UI2.WinForms.Guna2ShadowPanel guna2ShadowPanel2;
         private Guna.UI2.WinForms.Guna2Button edt_dash_dash;
         private Guna.UI2.WinForms.Guna2Button add_trabajador_dash;
         private Guna.UI2.WinForms.Guna2Button edt_perfil_dash;
+        private Guna.UI2.WinForms.Guna2Panel Panel_Color_Primario_Preview;
+        private Guna.UI2.WinForms.Guna2PictureBox Preview_Logo;
+        private Guna.UI2.WinForms.Guna2Panel Panel_Color_Secundario_Preview;
+        private Guna.UI2.WinForms.Guna2TextBox guna2TextBox2;
+        private System.Windows.Forms.Label label13;
+        private Guna.UI2.WinForms.Guna2Button edt_configproducts_dash;
     }
 }

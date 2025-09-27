@@ -1,16 +1,9 @@
-﻿using Capa_Corte_Transversal;
-using Capa_Corte_Transversal.Cache;
-using Datos_Acceso;
+﻿using Capa_Corte_Transversal.Cache;
 using Datos_Acceso.MailServices;
-using System;
 using System.Collections.Generic;
 using System.Data;
-using Datos_Acceso.SqlServer;
 using System.Data.SqlClient;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Xaml;
+
 
 namespace Datos_Accesos
 {
@@ -59,33 +52,41 @@ namespace Datos_Accesos
 
             }
         }
-        public string Recuperar_Contraseña(string pedir_usuario) 
+        public string Recuperar_Contraseña(string pedir_usuario)
         {
-            using (var connection = GetConnection()) 
+            using (var connection = GetConnection())
             {
                 connection.Open();
-                using (var command = new SqlCommand()) 
-                { 
+                using (var command = new SqlCommand())
+                {
                     command.Connection = connection;
                     command.CommandText = "select * from Users where LoginName = @user or Email = @mail";
                     command.Parameters.AddWithValue("@user", pedir_usuario);
                     command.Parameters.AddWithValue("@mail", pedir_usuario);
                     command.CommandType = CommandType.Text;
-                    SqlDataReader reader = command.ExecuteReader();
-
-                    if(reader.Read() == true) 
+                    using (var reader = command.ExecuteReader())
                     {
-                        string nombre_usuario = reader.GetString(1);
-                        string correo_usuario = reader.GetString(6);
-                        string contraseña_usuario = reader.GetString(2);
+                        if (reader.Read())
+                        {
+                            string nombre_usuario = reader.GetString(1);
+                            string correo_usuario = reader.GetString(6);
+                            string contraseña_usuario = reader.GetString(2);
 
-                        var mailService = new Soporte_Del_Correo();
-                        mailService.enviarmensajedecorreo(asunto: "SISTEMA: Proceso de Recuperación de Contraseña", cuerpo: "Hola, " + nombre_usuario + " \nHa solicitado recuperar su contraseña.\n" + "Su contraseña actual es: " + contraseña_usuario, destinatario_Correo: new List<string> {correo_usuario});
-                        return "Hola, " + nombre_usuario + "\nHa solicitado recuperar su contraseña.\n" + "Por favor revise su correo: " + correo_usuario;
-                    }
-                    else
-                    {
-                        return "Lo sentimos, no tiene una cuenta con este\nnombre de usuario o correo eléctronico.";
+                            var mailService = new Soporte_Del_Correo();
+                            string error;
+                            bool ok = mailService.EnviarCorreo(
+                                "SISTEMA: Proceso de Recuperación de Contraseña",
+                                "Hola, " + nombre_usuario + "\nHa solicitado recuperar su contraseña.\nSu contraseña actual es: " + contraseña_usuario,
+                                new List<string> { correo_usuario },
+                                out error
+                            );
+                            if (ok) return "Se envió un correo a: " + correo_usuario;
+                            else return "No se pudo enviar el correo: " + error;
+                        }
+                        else
+                        {
+                            return "Lo sentimos, no existe una cuenta con ese usuario o correo.";
+                        }
                     }
                 }
             }

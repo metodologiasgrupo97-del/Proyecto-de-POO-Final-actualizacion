@@ -50,6 +50,7 @@
             this.label7 = new System.Windows.Forms.Label();
             this.label8 = new System.Windows.Forms.Label();
             this.txt_Edit_Cor_Profile = new Guna.UI2.WinForms.Guna2TextBox();
+            this.edt_configproduct_config = new Guna.UI2.WinForms.Guna2Button();
             this.edt_dash_config = new Guna.UI2.WinForms.Guna2Button();
             this.add_trabajador_config = new Guna.UI2.WinForms.Guna2Button();
             this.edt_perfil_config = new Guna.UI2.WinForms.Guna2Button();
@@ -207,6 +208,7 @@
             this.txt_Edit_Nom_Profile.SelectedText = "";
             this.txt_Edit_Nom_Profile.Size = new System.Drawing.Size(268, 36);
             this.txt_Edit_Nom_Profile.TabIndex = 13;
+            this.txt_Edit_Nom_Profile.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_Edit_Nom_Profile_KeyPress);
             // 
             // label3
             // 
@@ -237,6 +239,7 @@
             this.txt_Edit_LastName_Profile.SelectedText = "";
             this.txt_Edit_LastName_Profile.Size = new System.Drawing.Size(269, 36);
             this.txt_Edit_LastName_Profile.TabIndex = 15;
+            this.txt_Edit_LastName_Profile.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_Edit_LastName_Profile_KeyPress);
             // 
             // label4
             // 
@@ -267,6 +270,7 @@
             this.txt_Edit_Usu_Profile.SelectedText = "";
             this.txt_Edit_Usu_Profile.Size = new System.Drawing.Size(269, 36);
             this.txt_Edit_Usu_Profile.TabIndex = 17;
+            this.txt_Edit_Usu_Profile.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_Edit_Usu_Profile_KeyPress);
             // 
             // label5
             // 
@@ -380,6 +384,25 @@
             this.txt_Edit_Cor_Profile.Size = new System.Drawing.Size(268, 36);
             this.txt_Edit_Cor_Profile.TabIndex = 25;
             // 
+            // edt_configproduct_config
+            // 
+            this.edt_configproduct_config.Animated = true;
+            this.edt_configproduct_config.BackColor = System.Drawing.Color.Transparent;
+            this.edt_configproduct_config.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.edt_configproduct_config.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.edt_configproduct_config.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.edt_configproduct_config.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.edt_configproduct_config.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(133)))), ((int)(((byte)(79)))), ((int)(((byte)(166)))));
+            this.edt_configproduct_config.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.edt_configproduct_config.ForeColor = System.Drawing.Color.White;
+            this.edt_configproduct_config.Image = global::Union_Formularios.Properties.Resources.icon_config_tw;
+            this.edt_configproduct_config.ImageSize = new System.Drawing.Size(30, 30);
+            this.edt_configproduct_config.Location = new System.Drawing.Point(672, 8);
+            this.edt_configproduct_config.Name = "edt_configproduct_config";
+            this.edt_configproduct_config.Size = new System.Drawing.Size(270, 61);
+            this.edt_configproduct_config.TabIndex = 27;
+            this.edt_configproduct_config.Text = "Configurar Productos";
+            // 
             // edt_dash_config
             // 
             this.edt_dash_config.Animated = true;
@@ -442,6 +465,7 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1212, 753);
+            this.Controls.Add(this.edt_configproduct_config);
             this.Controls.Add(this.label8);
             this.Controls.Add(this.txt_Edit_Cor_Profile);
             this.Controls.Add(this.label7);
@@ -500,5 +524,6 @@
         private Guna.UI2.WinForms.Guna2TextBox txt_Edit_Cor_Profile;
         private Guna.UI2.WinForms.Guna2Button btn_Guardar_Act_Perfil;
         private Guna.UI2.WinForms.Guna2Button btn_Cargar_Foto_Perfil;
+        private Guna.UI2.WinForms.Guna2Button edt_configproduct_config;
     }
 }

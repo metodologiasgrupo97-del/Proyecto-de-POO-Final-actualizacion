@@ -4,8 +4,9 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
-using Datos_Acceso.SqlServer; 
+using System.Runtime.InteropServices;
 using Union_Formularios.Formularios;
+
 
 namespace Formulario_Principal_Car_EFULL.Formularios
 {
@@ -15,6 +16,10 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         private int? _tipoIdSel, _marcaIdSel, _modeloIdSel;
         private int? _vehicleId = null;
         private bool IsEditMode => _vehicleId.HasValue;
+
+        private ToolTip _tt;
+        private ErrorProvider _ep;
+        private bool _warnedInactivo = false;
 
         public int idPropietarioSeleccionado = 0;
         private bool _suspendEvents = false;
@@ -53,6 +58,29 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             Cmbox_Marca.SelectedIndexChanged += Cmbox_Marca_SelectedIndexChanged;
             Cmbox_Modelo.SelectedIndexChanged += Cmbox_Modelo_SelectedIndexChanged;
             cmb_Año.SelectedIndexChanged += cmb_Año_SelectedIndexChanged;
+
+            _tt = new ToolTip { IsBalloon = true, AutoPopDelay = 6000, InitialDelay = 400, ReshowDelay = 200, ShowAlways = true };
+            _ep = new ErrorProvider { BlinkStyle = ErrorBlinkStyle.NeverBlink };
+
+            _tt.SetToolTip(txt_Placa, "Formato: ABC-1234 (mayúsculas y guion).");
+            _tt.SetToolTip(txt_Num_Chasis, "VIN: 17 caracteres alfanuméricos.");
+            _tt.SetToolTip(txt_Kilometraje, "Entero ≥ 0 (en KM).");
+            _tt.SetToolTip(Cmbox_Estado, "Activo: operativo. Inactivo: archivado, no se puede facturar/planificar.");
+            _tt.SetToolTip(btn_Seleccionar_Propietario, "Buscar y asignar un propietario registrado.");
+
+            txt_Placa.Leave += txt_Placa_Leave_Format;  // auto-formato AAA-1234
+            txt_Num_Chasis.TextChanged += AnyChanged_Validate;
+            txt_Num_Motor.TextChanged += AnyChanged_Validate;
+            txt_Color.TextChanged += AnyChanged_Validate;
+            txt_Kilometraje.TextChanged += AnyChanged_Validate;
+            Cmbox_Combustible.SelectedIndexChanged += AnyChanged_Validate;
+            Cmbox_Estado.SelectedIndexChanged += Cmbox_Estado_SelectedIndexChanged;
+            Cmbox_Tip_Vehic.SelectedIndexChanged += AnyChanged_Validate;
+            Cmbox_Marca.SelectedIndexChanged += AnyChanged_Validate;
+            Cmbox_Modelo.SelectedIndexChanged += AnyChanged_Validate;
+            cmb_Año.SelectedIndexChanged += AnyChanged_Validate;
+
+            btn_Guardar_Vehiculo.Enabled = false;
         }
 
         // ===== 4) ESTADO INICIAL =====
@@ -88,6 +116,11 @@ namespace Formulario_Principal_Car_EFULL.Formularios
 
             // Campos finales deshabilitados
             SetFinalFieldsEnabled(false);
+
+            txt_Prop_Asig.Clear();
+            txt_Prop_Asig.Tag = null;   // <-- importante
+            idPropietarioSeleccionado = 0;
+
 
             // Estado interno
             idPropietarioSeleccionado = 0;
@@ -225,74 +258,6 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                 MessageBox.Show("Error al cargar Años: " + ex.Message);
             }
         }
-
-        // ===== 6) HELPERS: Resolver IDs por NOMBRE =====
-        private int? GetTipoIdByNombre(string nombre)
-        {
-            if (string.IsNullOrWhiteSpace(nombre)) return null;
-            using (var cn = Conexion_SQL.GetConnection())
-            {
-                cn.Open();
-                using (var cmd = new SqlCommand(
-                    "SELECT TipoID FROM dbo.TipoVehiculo WHERE Nombre=@n", cn))
-                {
-                    cmd.Parameters.AddWithValue("@n", nombre.Trim());
-                    var r = cmd.ExecuteScalar();
-                    return r == null ? (int?)null : Convert.ToInt32(r);
-                }
-            }
-        }
-
-        private int? GetMarcaIdByNombre(string nombre, int tipoId)
-        {
-            if (string.IsNullOrWhiteSpace(nombre)) return null;
-            using (var cn = Conexion_SQL.GetConnection())
-            {
-                cn.Open();
-                using (var cmd = new SqlCommand(
-                    "SELECT MarcaID FROM dbo.MarcaVehiculo WHERE Nombre=@n AND TipoID=@t", cn))
-                {
-                    cmd.Parameters.AddWithValue("@n", nombre.Trim());
-                    cmd.Parameters.AddWithValue("@t", tipoId);
-                    var r = cmd.ExecuteScalar();
-                    return r == null ? (int?)null : Convert.ToInt32(r);
-                }
-            }
-        }
-
-        private int? GetModeloIdByNombre(string nombre, int marcaId)
-        {
-            if (string.IsNullOrWhiteSpace(nombre)) return null;
-            using (var cn = Conexion_SQL.GetConnection())
-            {
-                cn.Open();
-                using (var cmd = new SqlCommand(
-                    "SELECT ModeloID FROM dbo.ModeloVehiculo WHERE Nombre=@n AND MarcaID=@m", cn))
-                {
-                    cmd.Parameters.AddWithValue("@n", nombre.Trim());
-                    cmd.Parameters.AddWithValue("@m", marcaId);
-                    var r = cmd.ExecuteScalar();
-                    return r == null ? (int?)null : Convert.ToInt32(r);
-                }
-            }
-        }
-
-        private int? GetModeloAnioIdByAnio(int anio, int modeloId)
-        {
-            using (var cn = Conexion_SQL.GetConnection())
-            {
-                cn.Open();
-                using (var cmd = new SqlCommand(
-                    "SELECT ModeloAnioID FROM dbo.ModeloAnio WHERE Anio=@a AND ModeloID=@mo", cn))
-                {
-                    cmd.Parameters.AddWithValue("@a", anio);
-                    cmd.Parameters.AddWithValue("@mo", modeloId);
-                    var r = cmd.ExecuteScalar();
-                    return r == null ? (int?)null : Convert.ToInt32(r);
-                }
-            }
-        }
-
         private void SelectByTextIfNeeded(ComboBox cmb, string displayText)
         {
             if (string.IsNullOrWhiteSpace(displayText)) { cmb.SelectedIndex = -1; return; }
@@ -432,44 +397,89 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             SetFinalFieldsEnabled(cmb_Año.SelectedItem != null);
         }
 
+        private void Cmbox_Estado_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (_suspendEvents) return;
+            if (Cmbox_Estado.Text == "Inactivo" && !_warnedInactivo)
+            {
+                _warnedInactivo = true;
+                MessageBox.Show(
+                    "Al marcar INACTIVO, el vehículo quedará archivado y no podrá facturarse ni planificarse hasta reactivarlo.",
+                    "Estado: Inactivo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            ValidateForm();
+        }
+
         // ===== 8) GUARDAR (INSERT / UPDATE) =====
         private void btn_Guardar_Vehiculo_Click(object sender, EventArgs e)
         {
             try
             {
-                // Normaliza placa a AAA-1234
+                // ---------- Normalización de PLACA: AAA-1234 ----------
                 string placa = (txt_Placa.Text ?? "").Trim().ToUpper().Replace(" ", "").Replace("_", "");
                 if (Regex.IsMatch(placa, @"^[A-Z]{3}\d{4}$"))
                     placa = placa.Substring(0, 3) + "-" + placa.Substring(3);
 
                 if (!Regex.IsMatch(placa, @"^[A-Z]{3}-\d{4}$"))
-                { MessageBox.Show("Placa inválida (AAA-1234)."); return; }
+                {
+                    MessageBox.Show("Placa inválida. Formato esperado: ABC-1234.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txt_Placa.Focus();
+                    return;
+                }
 
-                // Validaciones de UI
-                if (Cmbox_Tip_Vehic.SelectedValue == null) { MessageBox.Show("Seleccione Tipo."); return; }
-                if (Cmbox_Marca.SelectedValue == null) { MessageBox.Show("Seleccione Marca."); return; }
-                if (Cmbox_Modelo.SelectedValue == null) { MessageBox.Show("Seleccione Modelo."); return; }
-                if (cmb_Año.SelectedValue == null) { MessageBox.Show("Seleccione Año."); return; }
-                if (idPropietarioSeleccionado <= 0) { MessageBox.Show("Seleccione un propietario."); return; }
-                if (string.IsNullOrWhiteSpace(txt_Num_Motor.Text)) { MessageBox.Show("Ingrese N° Motor."); return; }
-                if (string.IsNullOrWhiteSpace(txt_Num_Chasis.Text)) { MessageBox.Show("Ingrese N° Chasis."); return; }
-                if (string.IsNullOrWhiteSpace(txt_Color.Text)) { MessageBox.Show("Ingrese Color."); return; }
-                if (string.IsNullOrWhiteSpace(Cmbox_Combustible.Text)) { MessageBox.Show("Seleccione Combustible."); return; }
-                if (!int.TryParse(txt_Kilometraje.Text.Trim(), out int km) || km < 0) { MessageBox.Show("Kilometraje inválido."); return; }
-                if (string.IsNullOrWhiteSpace(Cmbox_Estado.Text)) { MessageBox.Show("Seleccione Estado."); return; }
+                // ---------- Recuperar/validar propietario ----------
+                // Si el ID interno está vacío, intenta recuperarlo desde Tag
+                if (idPropietarioSeleccionado <= 0 && txt_Prop_Asig.Tag is int tagId && tagId > 0)
+                    idPropietarioSeleccionado = tagId;
 
-                // IDs seleccionados en combos
+                if (idPropietarioSeleccionado <= 0)
+                {
+                    MessageBox.Show("Debe seleccionar un propietario.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    btn_Seleccionar_Propietario.Focus();
+                    return;
+                }
+
+                // ---------- Validaciones de combos dependientes ----------
+                if (Cmbox_Tip_Vehic.SelectedValue == null) { MessageBox.Show("Seleccione el tipo de vehículo.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); Cmbox_Tip_Vehic.Focus(); return; }
+                if (Cmbox_Marca.SelectedValue == null) { MessageBox.Show("Seleccione la marca.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); Cmbox_Marca.Focus(); return; }
+                if (Cmbox_Modelo.SelectedValue == null) { MessageBox.Show("Seleccione el modelo.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); Cmbox_Modelo.Focus(); return; }
+                if (cmb_Año.SelectedValue == null) { MessageBox.Show("Seleccione el año del modelo.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); cmb_Año.Focus(); return; }
+
+                // ---------- Validaciones de campos finales ----------
+                string motor = (txt_Num_Motor.Text ?? "").Trim().ToUpper();
+                if (string.IsNullOrWhiteSpace(motor)) { MessageBox.Show("Ingrese N° de Motor.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); txt_Num_Motor.Focus(); return; }
+
+                string chasis = (txt_Num_Chasis.Text ?? "").Trim().ToUpper();
+                if (!Regex.IsMatch(chasis, @"^[A-Z0-9]{17}$"))
+                {
+                    MessageBox.Show("El VIN (N° de Chasis) debe tener 17 caracteres alfanuméricos.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txt_Num_Chasis.Focus();
+                    return;
+                }
+
+                string color = (txt_Color.Text ?? "").Trim();
+                if (string.IsNullOrWhiteSpace(color)) { MessageBox.Show("Ingrese el color.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); txt_Color.Focus(); return; }
+
+                string combus = (Cmbox_Combustible.Text ?? "").Trim();
+                if (string.IsNullOrWhiteSpace(combus)) { MessageBox.Show("Seleccione el combustible.", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); Cmbox_Combustible.Focus(); return; }
+
+                if (!int.TryParse((txt_Kilometraje.Text ?? "").Trim(), out int km) || km < 0)
+                {
+                    MessageBox.Show("Kilometraje inválido (entero ≥ 0).", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    txt_Kilometraje.Focus();
+                    return;
+                }
+
+                string estado = (Cmbox_Estado.Text ?? "").Trim();
+                if (string.IsNullOrWhiteSpace(estado)) { MessageBox.Show("Seleccione el estado (Activo/Inactivo).", "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning); Cmbox_Estado.Focus(); return; }
+
+                // ---------- IDs seleccionados ----------
                 int tipoId = Convert.ToInt32(Cmbox_Tip_Vehic.SelectedValue);
                 int marcaId = Convert.ToInt32(Cmbox_Marca.SelectedValue);
                 int modeloId = Convert.ToInt32(Cmbox_Modelo.SelectedValue);
                 int modeloAnioId = Convert.ToInt32(cmb_Año.SelectedValue);
 
-                string motor = txt_Num_Motor.Text.Trim().ToUpper();
-                string chasis = txt_Num_Chasis.Text.Trim().ToUpper();
-                string color = txt_Color.Text.Trim();
-                string combus = Cmbox_Combustible.Text.Trim();
-                string estado = Cmbox_Estado.Text.Trim();
-
+                // ---------- Modo edición/alta ----------
                 bool isEdit = _vehicleId.HasValue;
                 int currentId = _vehicleId.GetValueOrDefault();
 
@@ -480,23 +490,27 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                     // --- Unicidad de placa ---
                     if (isEdit)
                     {
-                        using (var chk = new SqlCommand(
-                            "SELECT COUNT(1) FROM dbo.Vehiculos WHERE Placa=@p AND VehicleID<>@id;", cn))
+                        using (var chk = new SqlCommand("SELECT COUNT(1) FROM dbo.Vehiculos WHERE Placa = @p AND VehicleID <> @id;", cn))
                         {
                             chk.Parameters.AddWithValue("@p", placa);
                             chk.Parameters.AddWithValue("@id", currentId);
                             if (Convert.ToInt32(chk.ExecuteScalar()) > 0)
-                            { MessageBox.Show("Ya existe otro vehículo con esa placa."); return; }
+                            {
+                                MessageBox.Show("Ya existe otro vehículo con esa placa.", "Duplicado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                return;
+                            }
                         }
                     }
                     else
                     {
-                        using (var chk = new SqlCommand(
-                            "SELECT COUNT(1) FROM dbo.Vehiculos WHERE Placa=@p;", cn))
+                        using (var chk = new SqlCommand("SELECT COUNT(1) FROM dbo.Vehiculos WHERE Placa = @p;", cn))
                         {
                             chk.Parameters.AddWithValue("@p", placa);
                             if (Convert.ToInt32(chk.ExecuteScalar()) > 0)
-                            { MessageBox.Show("Ya existe un vehículo con esa placa."); return; }
+                            {
+                                MessageBox.Show("Ya existe un vehículo con esa placa.", "Duplicado", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                                return;
+                            }
                         }
                     }
 
@@ -504,12 +518,9 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                     {
                         const string sqlIns = @"
 INSERT INTO dbo.Vehiculos
-(Placa, TipoID, MarcaID, ModeloID, ModeloAnioID,
- NumeroMotor, NumeroChasis, Color, Combustible,
- Kilometraje, Estado, ID_Propietario)
+(Placa, TipoID, MarcaID, ModeloID, ModeloAnioID, NumeroMotor, NumeroChasis, Color, Combustible, Kilometraje, Estado, ID_Propietario)
 VALUES
-(@Placa, @TipoID, @MarcaID, @ModeloID, @ModeloAnioID,
- @Motor, @Chasis, @Color, @Combustible, @Kilometraje, @Estado, @Prop);";
+(@Placa, @TipoID, @MarcaID, @ModeloID, @ModeloAnioID, @Motor, @Chasis, @Color, @Combustible, @Kilometraje, @Estado, @Prop);";
 
                         using (var cmd = new SqlCommand(sqlIns, cn))
                         {
@@ -528,26 +539,25 @@ VALUES
                             cmd.ExecuteNonQuery();
                         }
 
-                        MessageBox.Show("Vehículo registrado correctamente.", "Vehículos",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show("Vehículo registrado correctamente.", "Vehículos", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         Limpiar_Campos();
                     }
                     else
                     {
                         const string sqlUpd = @"
 UPDATE dbo.Vehiculos SET
-    TipoID=@TipoID,
-    MarcaID=@MarcaID,
-    ModeloID=@ModeloID,
-    ModeloAnioID=@ModeloAnioID,
-    NumeroMotor=@Motor,
-    NumeroChasis=@Chasis,
-    Color=@Color,
-    Combustible=@Combustible,
-    Kilometraje=@Kilometraje,
-    Estado=@Estado,
-    ID_Propietario=@Prop
-WHERE VehicleID=@ID;";
+    TipoID = @TipoID,
+    MarcaID = @MarcaID,
+    ModeloID = @ModeloID,
+    ModeloAnioID = @ModeloAnioID,
+    NumeroMotor = @Motor,
+    NumeroChasis = @Chasis,
+    Color = @Color,
+    Combustible = @Combustible,
+    Kilometraje = @Kilometraje,
+    Estado = @Estado,
+    ID_Propietario = @Prop
+WHERE VehicleID = @ID;";
 
                         using (var cmd = new SqlCommand(sqlUpd, cn))
                         {
@@ -566,16 +576,14 @@ WHERE VehicleID=@ID;";
                             cmd.ExecuteNonQuery();
                         }
 
-                        MessageBox.Show("Vehículo actualizado correctamente.", "Vehículos",
-                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show("Vehículo actualizado correctamente.", "Vehículos", MessageBoxButtons.OK, MessageBoxIcon.Information);
                         Limpiar_Campos();
                     }
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al guardar/actualizar vehículo:\n" + ex.Message,
-                    "BD", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Error al guardar/actualizar vehículo:\n" + ex.Message, "BD", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -585,6 +593,8 @@ WHERE VehicleID=@ID;";
             var frm = new Formulario_dgv_De_Propietarios { formPadre = this };
             frm.ShowDialog();
         }
+
+
 
         private void btn_Editar_Vehiculo_Click(object sender, EventArgs e)
         {
@@ -611,8 +621,8 @@ WHERE VehicleID=@ID;";
         private void Limpiar_Campos()
         {
             _suspendEvents = true;
-            SetInitialState();     // limpia todo
-            CargarTiposDesdeBD();  // repuebla solo “Tipo”
+            SetInitialState();     
+            CargarTiposDesdeBD();  
             _suspendEvents = false;
 
             txt_Placa.Focus();
@@ -630,24 +640,24 @@ WHERE VehicleID=@ID;";
                 {
                     cn.Open();
                     using (var cmd = new SqlCommand(@"
-SELECT 
-    V.VehicleID, V.Placa,
-    V.TipoID, V.MarcaID, V.ModeloID, V.ModeloAnioID,
-    V.NumeroMotor, V.NumeroChasis, V.Color, V.Combustible,
-    V.Kilometraje, V.Estado AS EstadoVehiculo,
-    V.ID_Propietario AS ID_PropietarioVehiculo,
-    (P.Nombre + ' ' + ISNULL(P.Apellido,'')) AS Propietario,
-    T.Nombre  AS TipoNombre,
-    MA.Nombre AS MarcaNombre,
-    MO.Nombre AS ModeloNombre,
-    A.Anio    AS AnioValor
-FROM dbo.Vehiculos V
-LEFT JOIN dbo.Propietarios   P  ON P.ID_Propietario = V.ID_Propietario
-LEFT JOIN dbo.TipoVehiculo   T  ON T.TipoID        = V.TipoID
-LEFT JOIN dbo.MarcaVehiculo  MA ON MA.MarcaID      = V.MarcaID
-LEFT JOIN dbo.ModeloVehiculo MO ON MO.ModeloID     = V.ModeloID
-LEFT JOIN dbo.ModeloAnio     A  ON A.ModeloAnioID  = V.ModeloAnioID
-WHERE V.VehicleID = @id;", cn))
+                    SELECT 
+                        V.VehicleID, V.Placa,
+                        V.TipoID, V.MarcaID, V.ModeloID, V.ModeloAnioID,
+                        V.NumeroMotor, V.NumeroChasis, V.Color, V.Combustible,
+                        V.Kilometraje, V.Estado AS EstadoVehiculo,
+                        V.ID_Propietario AS ID_PropietarioVehiculo,
+                        (P.Nombre + ' ' + ISNULL(P.Apellido,'')) AS Propietario,
+                        T.Nombre  AS TipoNombre,
+                        MA.Nombre AS MarcaNombre,
+                        MO.Nombre AS ModeloNombre,
+                        A.Anio    AS AnioValor
+                    FROM dbo.Vehiculos V
+                    LEFT JOIN dbo.Propietarios   P  ON P.ID_Propietario = V.ID_Propietario
+                    LEFT JOIN dbo.TipoVehiculo   T  ON T.TipoID        = V.TipoID
+                    LEFT JOIN dbo.MarcaVehiculo  MA ON MA.MarcaID      = V.MarcaID
+                    LEFT JOIN dbo.ModeloVehiculo MO ON MO.ModeloID     = V.ModeloID
+                    LEFT JOIN dbo.ModeloAnio     A  ON A.ModeloAnioID  = V.ModeloAnioID
+                    WHERE V.VehicleID = @id;", cn))
                     {
                         cmd.Parameters.AddWithValue("@id", id);
                         using (var rd = cmd.ExecuteReader())
@@ -717,6 +727,47 @@ WHERE V.VehicleID = @id;", cn))
             }
         }
         // ===== 11) VALIDACIONES DE TECLADO =====
+
+        private void AnyChanged_Validate(object sender, EventArgs e)
+        {
+            if (_suspendEvents) return;
+            ValidateForm();
+        }
+
+        private bool ValidateForm()
+        {
+            _ep.Clear();
+            bool ok = true;
+
+            string placa = (txt_Placa.Text ?? "").Trim().ToUpper();
+            bool placaOk = Regex.IsMatch(placa, @"^[A-Z]{3}-\d{4}$");
+            if (!placaOk) { _ep.SetError(txt_Placa, "Placa inválida. Ej.: ABC-1234"); ok = false; }
+
+            if (Cmbox_Tip_Vehic.SelectedValue == null) { _ep.SetError(Cmbox_Tip_Vehic, "Seleccione el tipo."); ok = false; }
+            if (Cmbox_Marca.SelectedValue == null) { _ep.SetError(Cmbox_Marca, "Seleccione la marca."); ok = false; }
+            if (Cmbox_Modelo.SelectedValue == null) { _ep.SetError(Cmbox_Modelo, "Seleccione el modelo."); ok = false; }
+            if (cmb_Año.SelectedValue == null) { _ep.SetError(cmb_Año, "Seleccione el año."); ok = false; }
+
+            if (idPropietarioSeleccionado <= 0) { _ep.SetError(btn_Seleccionar_Propietario, "Debe asignar un propietario."); ok = false; }
+
+            if (string.IsNullOrWhiteSpace(txt_Num_Motor.Text)) { _ep.SetError(txt_Num_Motor, "Ingrese N° de motor."); ok = false; }
+
+            string vin = (txt_Num_Chasis.Text ?? "").Trim().ToUpper();
+            if (!Regex.IsMatch(vin, @"^[A-Z0-9]{17}$")) { _ep.SetError(txt_Num_Chasis, "VIN debe tener 17 caracteres alfanuméricos."); ok = false; }
+
+            if (string.IsNullOrWhiteSpace(txt_Color.Text)) { _ep.SetError(txt_Color, "Ingrese el color."); ok = false; }
+
+            if (string.IsNullOrWhiteSpace(Cmbox_Combustible.Text)) { _ep.SetError(Cmbox_Combustible, "Seleccione el combustible."); ok = false; }
+
+            if (!int.TryParse((txt_Kilometraje.Text ?? "").Trim(), out int km) || km < 0)
+            { _ep.SetError(txt_Kilometraje, "Kilometraje inválido (entero ≥ 0)."); ok = false; }
+
+            if (string.IsNullOrWhiteSpace(Cmbox_Estado.Text)) { _ep.SetError(Cmbox_Estado, "Seleccione el estado."); ok = false; }
+
+            btn_Guardar_Vehiculo.Enabled = ok;
+            return ok;
+        }
+
         private void txt_Kilometraje_KeyPress(object sender, KeyPressEventArgs e)
         {
             e.Handled = !char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar);
@@ -728,6 +779,14 @@ WHERE V.VehicleID = @id;", cn))
                 e.Handled = true;
         }
 
+        private void txt_Placa_Leave_Format(object sender, EventArgs e)
+        {
+            var raw = (txt_Placa.Text ?? "").Trim().ToUpper().Replace(" ", "").Replace("_", "");
+            if (Regex.IsMatch(raw, @"^[A-Z]{3}\d{4}$"))
+                txt_Placa.Text = raw.Substring(0, 3) + "-" + raw.Substring(3);
+
+            ValidateForm();
+        }
         private void txt_Num_Chasis_TextChanged(object sender, EventArgs e)
         {
             txt_Num_Chasis.CharacterCasing = CharacterCasing.Upper;
@@ -743,6 +802,11 @@ WHERE V.VehicleID = @id;", cn))
         {
             idPropietarioSeleccionado = id;
             txt_Prop_Asig.Text = nombreCompleto ?? string.Empty;
+            txt_Prop_Asig.Tag = id; 
+
+            _ep?.SetError(btn_Seleccionar_Propietario, "");
+
+            ValidateForm();
         }
 
         private void txt_Color_Leave(object sender, EventArgs e)
@@ -756,14 +820,29 @@ WHERE V.VehicleID = @id;", cn))
             }
         }
 
-        // ---- Eventos autogenerados vacíos (si existen en el diseñador) ----
-        private void panel1_Paint(object sender, PaintEventArgs e) { }
-        private void Formulario_Reportes_Load(object sender, EventArgs e) { }
-        private void guna2Button3_Click(object sender, EventArgs e) { }
+        private void txt_Placa_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar))
+                return;
+
+            if (!(char.IsLetterOrDigit(e.KeyChar) || e.KeyChar == '-'))
+                e.Handled = true;
+        }
+
+        private void txt_Num_Chasis_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar))
+                return;
+
+            if (!char.IsLetterOrDigit(e.KeyChar))
+                e.Handled = true;
+        }
+
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern Int32 SendMessage(IntPtr hWnd, int msg, int wParam, string lParam);
 
         /// ////////////////
-
-
         private Panel panel1;
         private Guna.UI2.WinForms.Guna2Button btn_Guardar_Vehiculo;
         private Label label7;
@@ -803,6 +882,7 @@ WHERE V.VehicleID = @id;", cn))
             }
             base.Dispose(disposing);
         }
+
         private void InitializeComponent()
         {
             this.panel1 = new System.Windows.Forms.Panel();
@@ -847,7 +927,6 @@ WHERE V.VehicleID = @id;", cn))
             this.panel1.Name = "panel1";
             this.panel1.Size = new System.Drawing.Size(1212, 753);
             this.panel1.TabIndex = 34;
-            this.panel1.Paint += new System.Windows.Forms.PaintEventHandler(this.panel1_Paint);
             // 
             // guna2ShadowPanel1
             // 
@@ -991,6 +1070,7 @@ WHERE V.VehicleID = @id;", cn))
             this.txt_Placa.TabIndex = 34;
             this.txt_Placa.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             this.txt_Placa.TextChanged += new System.EventHandler(this.txt_Placa_TextChanged);
+            this.txt_Placa.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_Placa_KeyPress);
             // 
             // Cmbox_Combustible
             // 
@@ -1185,6 +1265,7 @@ WHERE V.VehicleID = @id;", cn))
             this.txt_Num_Chasis.Size = new System.Drawing.Size(200, 36);
             this.txt_Num_Chasis.TabIndex = 44;
             this.txt_Num_Chasis.TextChanged += new System.EventHandler(this.txt_Num_Chasis_TextChanged);
+            this.txt_Num_Chasis.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_Num_Chasis_KeyPress);
             // 
             // btn_Guardar_Vehiculo
             // 

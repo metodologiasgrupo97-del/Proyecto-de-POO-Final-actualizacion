@@ -28,7 +28,6 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(Fr_Dashboard));
             this.Panel_Dashboard = new System.Windows.Forms.Panel();
             this.btnConfig = new FontAwesome.Sharp.IconButton();
@@ -51,7 +50,6 @@
             this.lblInicio = new System.Windows.Forms.Label();
             this.Icono_Formulario_Principal = new FontAwesome.Sharp.IconPictureBox();
             this.Panel_Escritorio = new System.Windows.Forms.Panel();
-            this.Horafecha = new System.Windows.Forms.Timer(this.components);
             this.Sombra_Panel = new System.Windows.Forms.Panel();
             this.Panel_Dashboard.SuspendLayout();
             this.panel1.SuspendLayout();
@@ -415,10 +413,6 @@
             this.Panel_Escritorio.Size = new System.Drawing.Size(1228, 782);
             this.Panel_Escritorio.TabIndex = 3;
             // 
-            // Horafecha
-            // 
-            this.Horafecha.Enabled = true;
-            // 
             // Sombra_Panel
             // 
             this.Sombra_Panel.BackColor = System.Drawing.Color.LightGray;
@@ -479,7 +473,6 @@
         private System.Windows.Forms.Panel Panel_Escritorio;
         private CustomControls.RJControls.Imagen_Circular imagen_Circular1;
         private System.Windows.Forms.Panel panel1;
-        private System.Windows.Forms.Timer Horafecha;
         private System.Windows.Forms.Panel Sombra_Panel;
     }
 }

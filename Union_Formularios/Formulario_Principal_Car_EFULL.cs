@@ -3,19 +3,12 @@ using Datos_Acceso.SqlServer;
 using FontAwesome.Sharp;
 using Formulario_Principal_Car_EFULL.Formularios;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
 using System.IO;
-using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using Union_Formularios;
-using Union_Formularios.Formularios;
 namespace Formulario_Principal_Car_EFULL
 {
     public partial class Fr_Dashboard : Form
@@ -35,12 +28,52 @@ namespace Formulario_Principal_Car_EFULL
             Cargar_Correo_Usuario();
             Cargar_Imagen_Usuario_DesdeDB();
 
+            EmpresaConfigService.Cargar();
+
+            AplicarTemaDashboard();
+
+            // suscribirse para cambios
+            EmpresaConfigService.TemaCambiado += () =>
+            {
+                AplicarTemaDashboard();
+            };
+
             Nom_Usu.ForeColor = Color.White;
             this.Text = string.Empty;
             this.ControlBox = false;
             this.DoubleBuffered = true;
             this.MaximizedBounds = Screen.FromHandle(this.Handle).WorkingArea;
         }
+        private void AplicarTemaDashboard()
+        {
+            var cfg = EmpresaConfigService.EmpresaActual;
+            EmpresaConfigService.AplicarColor(panelLogo, cfg.ColorPrimario);
+            EmpresaConfigService.AplicarColor(Panel_Dashboard, cfg.ColorPrimario);
+            EmpresaConfigService.AplicarColor(panel1, cfg.ColorPrimario);
+
+            EmpresaConfigService.AplicarColor(Panel_Titulo, cfg.ColorSecundario);
+
+            try
+            {
+                var logo = EmpresaConfigService.ObtenerLogoComoImagen();
+                if (logo != null)
+                {
+                    btnInicio.Image = (Image)logo.Clone();  // btnInicio es tu PictureBox
+                    btnInicio.SizeMode = PictureBoxSizeMode.Zoom; // que se ajuste
+                }
+                else
+                {
+                    btnInicio.Image = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("No se pudo cargar el logo en el inicio: " + ex.Message,
+                    "Dashboard", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+
+        }
+
         private struct RGBColors 
         {
             public static Color color1 = Color.FromArgb(172, 126, 241);
@@ -172,8 +205,7 @@ namespace Formulario_Principal_Car_EFULL
         {
             try
             {
-                // Utilizando la conexión ya configurada en tu proyecto
-                using (SqlConnection con = new ConexionSQL_Implementacion().AbrirConexion()) // Aquí se usa la conexión que ya tienes
+                using (SqlConnection con = new ConexionSQL_Implementacion().AbrirConexion()) 
                 {
                     con.Open();
 
@@ -291,8 +323,6 @@ namespace Formulario_Principal_Car_EFULL
                 return new Bitmap(tmp);
             }
         }
-
-
         private void Cargar_Cargo_Usuario() 
         {
             lblCargo.Text = Cache_Inicio_Sesion_Usuario.Position;

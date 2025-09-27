@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Data.SqlClient;
-using Datos_Acceso;
-using Datos_Accesos;
+﻿using Datos_Accesos;
 using Capa_Corte_Transversal.Cache;
 
 namespace Dominio

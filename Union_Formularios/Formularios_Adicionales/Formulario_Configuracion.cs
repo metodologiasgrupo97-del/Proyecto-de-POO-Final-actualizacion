@@ -7,36 +7,34 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using Formulario_Principal_Car_EFULL.Formularios; 
+using Guna.UI2.WinForms;                          
+
 
 namespace Union_Formularios.Formularios
 {
     public partial class Formulario_Configuracion : Form
     {
-        // ===== 1) NAVEGACIÓN =====
-        public event Action<UserHeaderData> PerfilActualizado;  // Evento para notificar cambios de perfil
-        private Form Sub_Formualrio;                            // Subformulario embebido en el panel
-        private Panel panelEscritorio;                          // Panel contenedor principal
-        private bool _eventsWired;                              // Flag para no repetir suscripción de eventos
+        public event Action<UserHeaderData> PerfilActualizado;  
+        private Form Sub_Formualrio;                            
+        private Panel panelEscritorio;                        
+        private bool _eventsWired;                             
 
-        // ===== 2) PERFIL =====
-        private int _userId = 0;               // Si es 0, toma el primer Administrador
-        private byte[] _fotoBytes = null;      // Foto actual en bytes (o nueva)
+        private int _userId = 0;               
+        private byte[] _fotoBytes = null;      
         private const string ADMIN_POSITION = "Administrador";
 
-        // ===== 3) CONSTRUCTORES =====
-        // Con panel de escritorio y userId opcional
         public Formulario_Configuracion(Panel panelContenedor, int userId = 0)
         {
             InitializeComponent();
             panelEscritorio = panelContenedor;
             _userId = userId;
 
-            img_Perfil.SizeMode = PictureBoxSizeMode.Zoom; // Configura imagen
-            WireNavButtonsOnce();  // Conecta botones de navegación
-            WireProfileEvents();   // Conecta eventos de perfil
+            img_Perfil.SizeMode = PictureBoxSizeMode.Zoom;
+            WireNavButtonsOnce();  
+            WireProfileEvents();   
         }
 
-        // Sin panel ni userId (usa el primero disponible)
         public Formulario_Configuracion()
         {
             InitializeComponent();
@@ -45,13 +43,12 @@ namespace Union_Formularios.Formularios
             WireProfileEvents();
         }
 
-        // ===== 4) BOTONES DE NAVEGACIÓN =====
-        // Se asegura de conectar eventos de navegación una sola vez
         private void WireNavButtonsOnce()
         {
             if (_eventsWired) return;
             HookClickByName("edt_dash_config", edt_dash_config_Click);
             HookClickByName("add_trabajador_config", add_trabajador_config_Click);
+            HookClickByName("edt_configproduct_config", config_products_config_Click);
             _eventsWired = true;
         }
 
@@ -59,7 +56,7 @@ namespace Union_Formularios.Formularios
         {
             var ctrl = this.Controls.Find(controlName, true).FirstOrDefault();
             if (ctrl == null) return;
-            ctrl.Click -= handler; // evita doble suscripción
+            ctrl.Click -= handler; 
             ctrl.Click += handler;
         }
 
@@ -71,15 +68,17 @@ namespace Union_Formularios.Formularios
         {
             OpenOrEmbed(new Formulario_Add_Users(panelEscritorio));
         }
+        private void config_products_config_Click(object sender, EventArgs e)
+        {
+            OpenOrEmbed(new Formulario_Config_Productos());
+        }
 
-        // Abre o enfoca subformularios
         private void OpenOrEmbed(Form form)
         {
             try
             {
                 if (panelEscritorio != null && !panelEscritorio.IsDisposed)
                 {
-                    // Si ya existe un formulario del mismo tipo, lo trae al frente
                     var existente = panelEscritorio.Controls.OfType<Form>()
                         .FirstOrDefault(f => f.GetType() == form.GetType());
 
@@ -97,7 +96,6 @@ namespace Union_Formularios.Formularios
                 }
                 else
                 {
-                    // Si no hay panel, lo abre como diálogo modal
                     using (form)
                     {
                         form.StartPosition = FormStartPosition.CenterParent;
@@ -132,9 +130,6 @@ namespace Union_Formularios.Formularios
             form.BringToFront();
             form.Show();
         }
-
-        // ===== 5) PERFIL - EVENTOS Y CARGA =====
-        // Conecta eventos para cargar perfil y botones de foto/guardar
         private void WireProfileEvents()
         {
             this.Shown -= Formulario_Configuracion_Shown;
@@ -160,7 +155,6 @@ namespace Union_Formularios.Formularios
             }
         }
 
-        // Carga el perfil de usuario actual o primer admin
         private void CargarPerfil()
         {
             using (SqlConnection cn = new ConexionSQL_Implementacion().AbrirConexion())
@@ -193,7 +187,7 @@ namespace Union_Formularios.Formularios
                         txt_Edit_Usu_Profile.Text = rd["LoginName"]?.ToString();
                         txt_Edit_Cor_Profile.Text = rd["Email"]?.ToString();
                         txt_Edit_telf_Profile.Text = rd["Telefono"]?.ToString();
-                        txt_Edit_Pass_Profile.Clear(); // se pide confirmación antes de guardar
+                        txt_Edit_Pass_Profile.Clear(); 
 
                         // Foto en imagen o null
                         if (rd["FotoPerfil"] != DBNull.Value)
@@ -212,8 +206,6 @@ namespace Union_Formularios.Formularios
             }
         }
 
-        // ===== 6) PERFIL - ACCIONES =====
-        // Botón: cargar nueva foto de perfil
         private void btn_Cargar_Foto_Perfil_Click(object sender, EventArgs e)
         {
             using (var ofd = new OpenFileDialog()
@@ -231,14 +223,12 @@ namespace Union_Formularios.Formularios
             }
         }
 
-        // Botón: guardar cambios de perfil
         private void btn_Guardar_Act_Perfil_Click(object sender, EventArgs e)
         {
             try
             {
                 if (!ValidarInputs()) return;
 
-                // Confirmar contraseña actual
                 if (!PasswordCorrecta(_userId, txt_Edit_Pass_Profile.Text))
                 {
                     MessageBox.Show("Contraseña incorrecta. No se guardaron cambios.", "Perfil",
@@ -246,7 +236,6 @@ namespace Union_Formularios.Formularios
                     return;
                 }
 
-                // Evita duplicar login name
                 if (LoginNameExisteEnOtro(txt_Edit_Usu_Profile.Text.Trim(), _userId))
                 {
                     MessageBox.Show("El nombre de usuario ya existe. Elige otro.", "Perfil",
@@ -282,7 +271,6 @@ namespace Union_Formularios.Formularios
                         }
                         tx.Commit();
 
-                        // Notifica cambios al resto de la app
                         PerfilActualizado?.Invoke(new UserHeaderData
                         {
                             UserID = _userId,
@@ -298,7 +286,7 @@ namespace Union_Formularios.Formularios
 
                 MessageBox.Show("Perfil actualizado correctamente.", "Perfil",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
-                txt_Edit_Pass_Profile.Clear(); // limpia confirmación
+                txt_Edit_Pass_Profile.Clear(); 
             }
             catch (Exception ex)
             {
@@ -307,7 +295,6 @@ namespace Union_Formularios.Formularios
             }
         }
 
-        // ===== 7) VALIDACIONES Y UTILIDADES =====
         private bool ValidarInputs()
         {
             if (string.IsNullOrWhiteSpace(txt_Edit_Nom_Profile.Text) ||
@@ -355,7 +342,7 @@ namespace Union_Formularios.Formularios
                 {
                     cmd.Parameters.AddWithValue("@id", userId);
                     var dbPass = Convert.ToString(cmd.ExecuteScalar() ?? "");
-                    return string.Equals(dbPass, passIngresada, StringComparison.Ordinal); // texto plano
+                    return string.Equals(dbPass, passIngresada, StringComparison.Ordinal); 
                 }
             }
         }
@@ -378,7 +365,7 @@ namespace Union_Formularios.Formularios
         private void txt_Edit_telf_Profile_KeyPress(object sender, KeyPressEventArgs e)
         {
             if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
-                e.Handled = true; // solo números
+                e.Handled = true; 
         }
 
         private static Image BytesToImage(byte[] bytes)
@@ -386,7 +373,7 @@ namespace Union_Formularios.Formularios
             if (bytes == null || bytes.Length == 0) return null;
             using (var ms = new MemoryStream(bytes))
             using (var tmp = Image.FromStream(ms, true, true))
-                return new Bitmap(tmp); // clonar para evitar error de stream
+                return new Bitmap(tmp);
         }
 
         private static byte[] ImageToBytes(Image img)
@@ -398,9 +385,6 @@ namespace Union_Formularios.Formularios
                 return ms.ToArray();
             }
         }
-
-        // ===== 8) CLASE AUXILIAR =====
-        // Estructura para notificar datos básicos del usuario actualizado
         public class UserHeaderData
         {
             public int UserID { get; set; }
@@ -410,6 +394,29 @@ namespace Union_Formularios.Formularios
             public string Email { get; set; } = "";
             public string Telefono { get; set; } = "";
             public byte[] FotoPerfil { get; set; }
+        }
+
+        private void txt_Edit_Nom_Profile_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar))
+                return;
+
+            if (!char.IsLetterOrDigit(e.KeyChar))
+                e.Handled = true;
+        }
+
+        private void txt_Edit_LastName_Profile_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar))
+                return;
+
+            if (!char.IsLetterOrDigit(e.KeyChar))
+                e.Handled = true;
+        }
+
+        private void txt_Edit_Usu_Profile_KeyPress(object sender, KeyPressEventArgs e)
+        {
+
         }
     }
 }

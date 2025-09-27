@@ -6,17 +6,16 @@ using System.Threading.Tasks;
 
 namespace Datos_Acceso.MailServices
 {
-    class Soporte_Del_Correo:Servidor_de_Correo_Maestro
+    public class Soporte_Del_Correo : Servidor_de_Correo_Maestro
     {
-        public Soporte_Del_Correo() 
+        public Soporte_Del_Correo()
         {
             senderMail = "efullcar@gmail.com";
-            password = "carefull@2025+";
+            password = "wnmqhjvzggizzylw";
             host = "smtp.gmail.com";
             port = 587;
             ssl = true;
             InicializarSMTP();
         }
     }
-
 }

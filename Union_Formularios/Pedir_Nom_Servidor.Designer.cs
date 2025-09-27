@@ -45,6 +45,7 @@
             // 
             // txt_Nombre_Servidor
             // 
+            this.txt_Nombre_Servidor.Animated = true;
             this.txt_Nombre_Servidor.Cursor = System.Windows.Forms.Cursors.IBeam;
             this.txt_Nombre_Servidor.DefaultText = "";
             this.txt_Nombre_Servidor.DisabledState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(208)))), ((int)(((byte)(208)))), ((int)(((byte)(208)))));
@@ -52,7 +53,7 @@
             this.txt_Nombre_Servidor.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(138)))), ((int)(((byte)(138)))), ((int)(((byte)(138)))));
             this.txt_Nombre_Servidor.DisabledState.PlaceholderForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(138)))), ((int)(((byte)(138)))), ((int)(((byte)(138)))));
             this.txt_Nombre_Servidor.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
-            this.txt_Nombre_Servidor.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.txt_Nombre_Servidor.Font = new System.Drawing.Font("Montserrat SemiBold", 11.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.txt_Nombre_Servidor.HoverState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
             this.txt_Nombre_Servidor.Location = new System.Drawing.Point(186, 111);
             this.txt_Nombre_Servidor.Name = "txt_Nombre_Servidor";
@@ -66,7 +67,6 @@
             // 
             this.guna2Button1.Animated = true;
             this.guna2Button1.BorderRadius = 6;
-            this.guna2Button1.DefaultAutoSize = true;
             this.guna2Button1.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
             this.guna2Button1.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
             this.guna2Button1.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
@@ -74,9 +74,9 @@
             this.guna2Button1.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(18)))), ((int)(((byte)(208)))), ((int)(((byte)(117)))));
             this.guna2Button1.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
             this.guna2Button1.ForeColor = System.Drawing.Color.White;
-            this.guna2Button1.Location = new System.Drawing.Point(265, 175);
+            this.guna2Button1.Location = new System.Drawing.Point(242, 171);
             this.guna2Button1.Name = "guna2Button1";
-            this.guna2Button1.Size = new System.Drawing.Size(98, 31);
+            this.guna2Button1.Size = new System.Drawing.Size(135, 37);
             this.guna2Button1.TabIndex = 2;
             this.guna2Button1.Text = "Aceptar";
             this.guna2Button1.Click += new System.EventHandler(this.btnAceptar_Click);

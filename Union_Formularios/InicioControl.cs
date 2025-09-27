@@ -3,6 +3,7 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Windows.Forms;
+using System.Drawing;
 
 namespace Union_Formularios
 {
@@ -11,8 +12,40 @@ namespace Union_Formularios
         public InicioControl()
         {
             InitializeComponent();
+            this.Load += InicioControl_Load;
             CargarTotales();
             CargarVehiculos();
+        }
+
+        private void InicioControl_Load(object sender, EventArgs e)
+        {
+            ConfigurarRelojCentrado();
+        }
+
+        private void ConfigurarRelojCentrado()
+        {
+            Control cont = lblHora.Parent ?? this;
+
+            lblHora.AutoSize = false;
+            lblHora.TextAlign = ContentAlignment.MiddleCenter;
+            lblHora.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            lblHora.Left = 0;
+            lblHora.Width = cont.ClientSize.Width;
+            lblHora.Top = 10;
+
+            lblFecha.AutoSize = false;
+            lblFecha.TextAlign = ContentAlignment.MiddleCenter;
+            lblFecha.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            lblFecha.Left = 0;
+            lblFecha.Width = cont.ClientSize.Width;
+            lblFecha.Top = lblHora.Bottom + 8;
+
+            cont.Resize += (s, e) =>
+            {
+                lblHora.Width = cont.ClientSize.Width;
+                lblFecha.Width = cont.ClientSize.Width;
+                lblFecha.Top = lblHora.Bottom + 8;
+            };
         }
 
         private void CargarTotales()
@@ -59,12 +92,11 @@ namespace Union_Formularios
                     INNER JOIN dbo.MarcaVehiculo  MV   ON MV.MarcaID       = V.MarcaID
                     INNER JOIN dbo.ModeloVehiculo ModV ON ModV.ModeloID    = V.ModeloID
                     ORDER BY V.VehicleID DESC;";
-
                     try
                     {
                         new SqlDataAdapter(sqlNuevo, cn).Fill(dt);
                     }
-                    catch (SqlException ex) when (ex.Number == 207) 
+                    catch (SqlException ex) when (ex.Number == 207)
                     {
                         string sqlViejo = @"
                         SELECT 

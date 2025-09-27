@@ -86,7 +86,7 @@
             this.txtContraI.Location = new System.Drawing.Point(25, 401);
             this.txtContraI.Name = "txtContraI";
             this.txtContraI.Size = new System.Drawing.Size(329, 25);
-            this.txtContraI.TabIndex = 20;
+            this.txtContraI.TabIndex = 2;
             this.txtContraI.Tag = "ContraI";
             this.txtContraI.Text = "Ingrese la contraseña";
             this.txtContraI.Enter += new System.EventHandler(this.txtEnter2);
@@ -95,7 +95,7 @@
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(46)))), ((int)(((byte)(72)))), ((int)(((byte)(186)))));
+            this.label1.BackColor = System.Drawing.Color.Transparent;
             this.label1.Font = new System.Drawing.Font("Montserrat", 20.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.label1.ForeColor = System.Drawing.Color.White;
             this.label1.Location = new System.Drawing.Point(115, 141);
@@ -198,7 +198,7 @@
             this.button2.Location = new System.Drawing.Point(25, 498);
             this.button2.Name = "button2";
             this.button2.Size = new System.Drawing.Size(359, 41);
-            this.button2.TabIndex = 11;
+            this.button2.TabIndex = 3;
             this.button2.Text = "Acceder";
             this.button2.UseVisualStyleBackColor = false;
             this.button2.Click += new System.EventHandler(this.button2_Click);
@@ -227,7 +227,7 @@
             this.txtUsuI.Location = new System.Drawing.Point(25, 343);
             this.txtUsuI.Name = "txtUsuI";
             this.txtUsuI.Size = new System.Drawing.Size(359, 25);
-            this.txtUsuI.TabIndex = 6;
+            this.txtUsuI.TabIndex = 1;
             this.txtUsuI.Tag = "UsuarioI";
             this.txtUsuI.Text = "Ingrese el usuario";
             this.txtUsuI.Enter += new System.EventHandler(this.txtEnter);

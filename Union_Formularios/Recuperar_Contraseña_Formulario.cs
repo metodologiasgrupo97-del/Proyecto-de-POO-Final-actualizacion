@@ -1,11 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 using Dominio;
 
@@ -20,8 +13,13 @@ namespace Union_Formularios
 
         private void button1_Click(object sender, EventArgs e)
         {
-            var usuario = new Modelo_Dominio_Usuario();
-            var resultado = usuario.Recuperar_Contraseña(txtRecuperar.Text);
+            if (string.IsNullOrWhiteSpace(txtRecuperar.Text))
+            {
+                label2.Text = "Ingrese su usuario o correo.";
+                return;
+            }
+            var usuario = new Dominio.Modelo_Dominio_Usuario();
+            var resultado = usuario.Recuperar_Contraseña(txtRecuperar.Text.Trim());
             label2.Text = resultado;
         }
     }

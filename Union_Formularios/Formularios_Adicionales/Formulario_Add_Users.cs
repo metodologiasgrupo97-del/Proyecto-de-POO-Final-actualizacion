@@ -1,36 +1,163 @@
 ﻿using Dominio;
+using Formulario_Principal_Car_EFULL.Formularios;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace Union_Formularios.Formularios
 {
     public partial class Formulario_Add_Users : Form
     {
-        // ===== 1) CAMPOS =====
-        private Panel panelEscritorio;   // Panel contenedor donde se insertan subformularios
-        private Form subFormulario;      // Referencia al subformulario actual
-        private byte[] imagenEnBytes;    // Imagen del usuario convertida a arreglo de bytes
+        private Panel panelEscritorio;
+        private Form subFormulario;
+        private byte[] imagenEnBytes;
+        private bool _modoEdicion = false;
+        private int _editUserId = 0;
 
-        // ===== 2) CONSTRUCTOR =====
-        // Recibe el panel de escritorio para poder abrir subformularios dentro de él.
+        private bool _navWired = false;
+
+        public Formulario_Add_Users()
+        {
+            InitializeComponent();
+            WireNavButtonsOnce();  
+        }
+
         public Formulario_Add_Users(Panel panel)
         {
             InitializeComponent();
             this.panelEscritorio = panel;
+            WireNavButtonsOnce();  
         }
 
-        // ===== 3) HANDLERS PRINCIPALES =====
+        private void WireNavButtonsOnce()
+        {
+            if (_navWired) return;
 
-        // Botón para subir foto: abre un diálogo de archivos, carga imagen en PictureBox
-        // y la convierte a arreglo de bytes para guardarla en BD.
+            HookClickByName("guna2Button2", guna2Button2_Click);        
+            HookClickByName("guna2Button1", guna2Button1_Click);        
+            HookClickByName("btn_Edt_Usu", btn_Edt_Usu_Click);         
+            HookClickByName("edt_configproducts_trabajador", edt_configproducts_trabajador_Click);
+
+            _navWired = true;
+        }
+
+        private void HookClickByName(string controlName, EventHandler handler)
+        {
+            var ctrl = this.Controls.Find(controlName, true).FirstOrDefault();
+            if (ctrl == null) return;
+
+            ctrl.Click -= handler;
+            ctrl.Click += handler;
+        }
+
+        private void GoDashboard()
+        {
+            if (panelEscritorio != null && !panelEscritorio.IsDisposed)
+            {
+                Abrir_Sub_Formulario(new Formulario_EdtDash(panelEscritorio));
+                this.Close(); 
+            }
+            else
+            {
+                using (var f = new Formulario_EdtDash(null))
+                {
+                    f.StartPosition = FormStartPosition.CenterParent;
+                    f.ShowDialog(this);
+                }
+            }
+        }
+
+        private void GoConfiguracion()
+        {
+            if (panelEscritorio != null && !panelEscritorio.IsDisposed)
+            {
+                Abrir_Sub_Formulario(new Formulario_Configuracion(panelEscritorio));
+                this.Close();
+            }
+            else
+            {
+                using (var f = new Formulario_Configuracion())
+                {
+                    f.StartPosition = FormStartPosition.CenterParent;
+                    f.ShowDialog(this);
+                }
+            }
+        }
+        private void GoConfigProductos()
+        {
+            if (panelEscritorio != null && !panelEscritorio.IsDisposed)
+            {
+                Abrir_Sub_Formulario(new Formulario_Config_Productos());
+                this.Close();
+            }
+            else
+            {
+                using (var f = new Formulario_Config_Productos())
+                {
+                    f.StartPosition = FormStartPosition.CenterParent;
+                    f.ShowDialog(this);
+                }
+            }
+        }
+        private void OpenSelectorEditarUsuario()
+        {
+            var f = new Formulario_EdtUsu();
+            f.StartPosition = FormStartPosition.CenterParent;
+            f.UsuarioSeleccionado += d =>
+            {
+                _modoEdicion = true;
+                _editUserId = d.Id;
+
+                txt_Edit_Nom_Usu.Text = d.Usuario ?? "";
+                txt_Edit_Pass_Profile.Text = d.Contrasena ?? "";
+                txt_Edit_Name_Profile.Text = d.Nombre ?? "";
+                txt_Edit_LastName_Profile.Text = d.Apellido ?? "";
+                txt_Cor_Edit.Text = d.Correo ?? "";
+
+                if (d.Foto != null) pbFoto.Image = (Image)d.Foto.Clone();
+
+                const string cargoDeseado = "Trabajadores";
+                bool existe = false;
+                foreach (var item in Cmbox_Select_Plaque.Items)
+                    if (string.Equals(Convert.ToString(item), cargoDeseado, StringComparison.OrdinalIgnoreCase))
+                    { existe = true; break; }
+                if (!existe) Cmbox_Select_Plaque.Items.Add(cargoDeseado);
+                Cmbox_Select_Plaque.SelectedItem = cargoDeseado;
+            };
+            f.ShowDialog(this);
+        }
+
+        private void edt_configproducts_trabajador_Click(object sender, EventArgs e)
+        {
+            GoConfigProductos();
+        }
+
+
+        private void guna2Button2_Click(object sender, EventArgs e) => GoDashboard();
+        private void guna2Button1_Click(object sender, EventArgs e) => GoConfiguracion();
+        private void btn_Edt_Usu_Click(object sender, EventArgs e) => OpenSelectorEditarUsuario();
+
+        public void CargarEdicion(int id, string usuario, string contrasena, string nombre, string apellido, string correo, Image foto)
+        {
+            txt_Edit_Nom_Usu.Text = usuario ?? "";
+            txt_Edit_Pass_Profile.Text = contrasena ?? "";
+            txt_Edit_Name_Profile.Text = nombre ?? "";
+            txt_Edit_LastName_Profile.Text = apellido ?? "";
+            txt_Cor_Edit.Text = correo ?? "";
+
+            if (foto != null) pbFoto.Image = (Image)foto.Clone();
+
+            const string cargoDeseado = "Trabajadores";
+            bool existe = false;
+            foreach (var item in Cmbox_Select_Plaque.Items)
+                if (string.Equals(Convert.ToString(item), cargoDeseado, StringComparison.OrdinalIgnoreCase))
+                { existe = true; break; }
+            if (!existe) Cmbox_Select_Plaque.Items.Add(cargoDeseado);
+            Cmbox_Select_Plaque.SelectedItem = cargoDeseado;
+        }
+
         private void btnSubirFoto_Click(object sender, EventArgs e)
         {
             OpenFileDialog dialog = new OpenFileDialog();
@@ -48,7 +175,6 @@ namespace Union_Formularios.Formularios
             }
         }
 
-        // Botón Registrar: valida campos, prepara datos y llama al modelo para registrar usuario.
         private void btnRegistrar_Click(object sender, EventArgs e)
         {
             string usuario = txt_Edit_Nom_Usu.Text;
@@ -59,7 +185,6 @@ namespace Union_Formularios.Formularios
             string puesto = Cmbox_Select_Plaque.SelectedItem?.ToString();
             string telefono = txt_Add_telf_User.Text.Trim();
 
-            // === Validaciones ===
             if (string.IsNullOrWhiteSpace(usuario))
             {
                 MessageBox.Show("Por favor ingrese un nombre de usuario.", "Campo obligatorio", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -114,14 +239,11 @@ namespace Union_Formularios.Formularios
                 return;
             }
 
-            // === Registro ===
             Modelo_Registro_Usuario modelo = new Modelo_Registro_Usuario();
             string resultado = modelo.RegistrarTrabajador(usuario, contraseña, nombre, apellido, puesto, correo, telefono, imagenEnBytes);
             MessageBox.Show(resultado, "Resultado del registro", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
-        // ===== 4) NAVEGACIÓN ENTRE FORMULARIOS =====
-        // Abre un subformulario dentro del panel de escritorio (usado en botones de navegación).
         private void Abrir_Sub_Formulario(Form form)
         {
             if (subFormulario != null)
@@ -137,22 +259,6 @@ namespace Union_Formularios.Formularios
             form.Show();
         }
 
-        // Botón para abrir formulario de dashboard.
-        private void guna2Button2_Click(object sender, EventArgs e)
-        {
-            Abrir_Sub_Formulario(new Formulario_EdtDash(panelEscritorio));
-            this.Close();
-        }
-
-        // Botón para abrir formulario de configuración.
-        private void guna2Button1_Click(object sender, EventArgs e)
-        {
-            Abrir_Sub_Formulario(new Formulario_Configuracion(panelEscritorio));
-            this.Close();
-        }
-
-        // ===== 5) VALIDACIONES DE ENTRADA =====
-        // Restringe campo de teléfono a solo dígitos.
         private void txt_Add_telf_User_KeyPress(object sender, KeyPressEventArgs e)
         {
             if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
@@ -161,7 +267,6 @@ namespace Union_Formularios.Formularios
             }
         }
 
-        // ===== 6) MOSTRAR / OCULTAR TELÉFONO SECUNDARIO =====
         private void guna2Button6_Click(object sender, EventArgs e)
         {
             btn_Mostrar_numtelf_secundario.BringToFront();
@@ -179,9 +284,33 @@ namespace Union_Formularios.Formularios
             txt_numtelf_secun.Visible = true;
         }
 
-        // ===== 7) EVENTOS VACÍOS (generados por diseñador) =====
-        private void txt_Add_telf_User_TextChanged(object sender, EventArgs e)
+        private void txt_Add_telf_User_TextChanged(object sender, EventArgs e) { }
+
+        private void txt_Edit_Name_Profile_KeyPress(object sender, KeyPressEventArgs e)
         {
+            if (char.IsControl(e.KeyChar))
+                return;
+
+            if (!char.IsLetterOrDigit(e.KeyChar))
+                e.Handled = true;
+        }
+
+        private void txt_Edit_LastName_Profile_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar))
+                return;
+
+            if (!char.IsLetterOrDigit(e.KeyChar))
+                e.Handled = true;
+        }
+
+        private void txt_numtelf_secun_KeyPress(object sender, KeyPressEventArgs e)
+        {
+            if (char.IsControl(e.KeyChar))
+                return;
+
+            if (!char.IsDigit(e.KeyChar))
+                e.Handled = true;
         }
     }
 }

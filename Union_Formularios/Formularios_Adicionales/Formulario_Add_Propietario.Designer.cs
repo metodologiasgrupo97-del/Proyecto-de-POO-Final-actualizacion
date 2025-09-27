@@ -120,6 +120,7 @@
             this.txtApellido.SelectedText = "";
             this.txtApellido.Size = new System.Drawing.Size(269, 36);
             this.txtApellido.TabIndex = 53;
+            this.txtApellido.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtApellido_KeyPress);
             // 
             // label3
             // 
@@ -151,6 +152,7 @@
             this.txtNombre.SelectedText = "";
             this.txtNombre.Size = new System.Drawing.Size(269, 36);
             this.txtNombre.TabIndex = 51;
+            this.txtNombre.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtNombre_KeyPress);
             // 
             // label2
             // 
@@ -160,7 +162,7 @@
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(70, 25);
             this.label2.TabIndex = 50;
-            this.label2.Text = "Cedula";
+            this.label2.Text = "Cédula";
             // 
             // txtCedula
             // 
@@ -184,6 +186,7 @@
             this.txtCedula.Size = new System.Drawing.Size(268, 36);
             this.txtCedula.TabIndex = 49;
             this.txtCedula.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.txtCedula.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtCedula_KeyPress);
             // 
             // guna2Separator1
             // 
@@ -309,6 +312,7 @@
             this.txtTelefono.Size = new System.Drawing.Size(268, 36);
             this.txtTelefono.TabIndex = 63;
             this.txtTelefono.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.txtTelefono.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txtTelefono_KeyPress);
             // 
             // cmbEstado
             // 

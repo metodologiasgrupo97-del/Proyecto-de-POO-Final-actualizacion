@@ -15,23 +15,13 @@ namespace Formulario_Principal_Car_EFULL.Formularios
 {
     public partial class Formulario_Propietarios : Form
     {
-        // ===== 1) CAMPOS Y PROPIEDADES =====
-        // Tabla en memoria para cargar y (en Load) filtrar propietarios activos.
         private DataTable propietariosDT;
-
-        // Referencia opcional al formulario de Vehículos (para comunicación cruzada si se requiere).
         public Formulario_Vehiculos formPadre { get; set; }
-
-        // ===== 2) CONSTRUCTOR =====
-        // Inicializa los componentes visuales del formulario.
         public Formulario_Propietarios()
         {
             InitializeComponent();
         }
 
-        // ===== 3) CICLO DE VIDA =====
-        // Evento Load: consulta la tabla Propietarios, carga en DataTable, aplica filtro Estado='Activo'
-        // y bindea el DataGridView para mostrar solo activos al iniciar.
         private void Formulario_Propietarios_Load(object sender, EventArgs e)
         {
             propietariosDT = new DataTable();
@@ -46,9 +36,6 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             dgvPropietarios.DataSource = vistaActivos;
         }
 
-        // ===== 4) HELPERS / ACCESO A DATOS =====
-        // Cuenta referencias (vehículos y facturas) de un propietario antes de intentar eliminar.
-        // Devuelve tupla con cantidades para tomar decisiones en la UI (eliminar, marcar inactivo, etc.).
         private (int vehiculos, int facturas) ContarReferenciasPropietario(int idPropietario)
         {
             using (SqlConnection cn = Conexion_SQL.OpenConnection())
@@ -67,8 +54,6 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             return (0, 0);
         }
 
-        // Marca propietario como Inactivo cuando existen dependencias (p. ej., facturas) y no se puede eliminar.
-        // No cambia la vista actual; el llamador decide cuándo recargar la grilla.
         private void MarcarPropietarioInactivo(int idPropietario)
         {
             using (SqlConnection cn = Conexion_SQL.OpenConnection())
@@ -80,34 +65,33 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             }
         }
 
-        // Recarga completa de la tabla Propietarios para refrescar el DataGridView.
-        // (Aquí no se aplica filtro Estado='Activo'; el llamador muestra todo el resultado de la consulta).
         private void CargarPropietarios()
         {
-            using (SqlConnection cn = Conexion_SQL.OpenConnection())
-            {
-                var da = new SqlDataAdapter("SELECT * FROM dbo.Propietarios", cn);
-                var dt = new DataTable();
-                da.Fill(dt);
-                dgvPropietarios.DataSource = dt;
-            }
-        }
+            if (propietariosDT == null)
+                propietariosDT = new DataTable();
+            else
+                propietariosDT.Clear();
 
-        // ===== 5) HANDLERS DE UI =====
-        // Doble clic en una fila de la grilla: abre el formulario de edición en modo "editar" (con ID).
-        // Al cerrar el editor, recarga la grilla para reflejar cambios.
+            using (SqlConnection cn = Conexion_SQL.OpenConnection())
+            using (SqlDataAdapter da = new SqlDataAdapter(
+                "SELECT ID_Propietario, Cedula, Nombre, Apellido, Telefono, Correo, Direccion, Estado, FechaRegistro FROM dbo.Propietarios", cn))
+            {
+                da.Fill(propietariosDT);
+            }
+
+            var vista = propietariosDT.DefaultView;
+            dgvPropietarios.DataSource = vista;
+        }
         private void dgvPropietarios_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0) return;
             int idPropietario = Convert.ToInt32(dgvPropietarios.Rows[e.RowIndex].Cells["ID_Propietario"].Value);
-            var frmEditar = new Formulario_Add_Propietario(idPropietario);
-            frmEditar.FormClosed += (s, args) => CargarPropietarios();
-            frmEditar.ShowDialog(this);
+            using (var frmEditar = new Formulario_Add_Propietario(idPropietario))
+            {
+                if (frmEditar.ShowDialog(this) == DialogResult.OK)
+                    CargarPropietarios();
+            }
         }
-
-        // Botón Eliminar: valida selección, verifica dependencias (facturas/vehículos),
-        // ofrece marcar como Inactivo si hay facturas y, si procede, elimina dentro de transacción
-        // (desvincula vehículos primero cuando corresponda).
         private void btn_Eliminar_Click(object sender, EventArgs e)
         {
             try
@@ -187,14 +171,39 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             }
         }
 
-        // Botón Añadir: abre formulario de alta de propietario en modo nuevo (sin ID).
-        // Al cerrarse, se recarga el DataGridView para reflejar el nuevo registro.
         private void btn_Añadir_Click(object sender, EventArgs e)
         {
-            var frmAdd = new Formulario_Add_Propietario();
-            frmAdd.FormClosed += (s, args) => CargarPropietarios();
-            frmAdd.ShowDialog();
+            using (var frmAdd = new Formulario_Add_Propietario())
+            {
+                if (frmAdd.ShowDialog(this) == DialogResult.OK)
+                    CargarPropietarios();
+            }
         }
+
+        private void btn_VerInactivo_Click(object sender, EventArgs e)
+        {
+            if (propietariosDT == null)
+                return;
+
+            var vista = propietariosDT.DefaultView;
+            vista.RowFilter = "Estado = 'Inactivo'";
+            dgvPropietarios.DataSource = vista;
+
+            btn_VerActivo.BringToFront();
+        }
+
+        private void btn_VerActivo_Click(object sender, EventArgs e)
+        {
+            if (propietariosDT == null)
+                return;
+
+            var vista = propietariosDT.DefaultView;
+            vista.RowFilter = "Estado = 'Activo'";
+            dgvPropietarios.DataSource = vista;
+
+            btn_VerInactivo.BringToFront();
+        }
+
 
 
         /// ////////////////////////////////////////////////////////////////////////////
@@ -202,7 +211,8 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         private Guna.UI2.WinForms.Guna2Button btn_Eliminar;
         private Guna.UI2.WinForms.Guna2Button btn_Añadir;
         private Label label1;
-
+        private Guna.UI2.WinForms.Guna2Button btn_VerInactivo;
+        private Guna.UI2.WinForms.Guna2Button btn_VerActivo;
         private System.ComponentModel.IContainer components = null;
         protected override void Dispose(bool disposing)
         {
@@ -215,13 +225,15 @@ namespace Formulario_Principal_Car_EFULL.Formularios
 
         private void InitializeComponent()
         {
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle19 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle20 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle21 = new System.Windows.Forms.DataGridViewCellStyle();
             this.dgvPropietarios = new Guna.UI2.WinForms.Guna2DataGridView();
             this.label1 = new System.Windows.Forms.Label();
             this.btn_Eliminar = new Guna.UI2.WinForms.Guna2Button();
             this.btn_Añadir = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_VerInactivo = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_VerActivo = new Guna.UI2.WinForms.Guna2Button();
             ((System.ComponentModel.ISupportInitialize)(this.dgvPropietarios)).BeginInit();
             this.SuspendLayout();
             // 
@@ -229,26 +241,26 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             // 
             this.dgvPropietarios.AllowUserToAddRows = false;
             this.dgvPropietarios.AllowUserToDeleteRows = false;
-            dataGridViewCellStyle1.BackColor = System.Drawing.Color.White;
-            this.dgvPropietarios.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
-            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(88)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle2.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.SystemColors.Highlight;
-            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
-            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-            this.dgvPropietarios.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle19.BackColor = System.Drawing.Color.White;
+            this.dgvPropietarios.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle19;
+            dataGridViewCellStyle20.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle20.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(88)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle20.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle20.ForeColor = System.Drawing.Color.White;
+            dataGridViewCellStyle20.SelectionBackColor = System.Drawing.SystemColors.Highlight;
+            dataGridViewCellStyle20.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
+            dataGridViewCellStyle20.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+            this.dgvPropietarios.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle20;
             this.dgvPropietarios.ColumnHeadersHeight = 15;
             this.dgvPropietarios.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.EnableResizing;
-            dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle3.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
-            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
-            dataGridViewCellStyle3.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
-            this.dgvPropietarios.DefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle21.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle21.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle21.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle21.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
+            dataGridViewCellStyle21.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle21.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
+            dataGridViewCellStyle21.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            this.dgvPropietarios.DefaultCellStyle = dataGridViewCellStyle21;
             this.dgvPropietarios.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
             this.dgvPropietarios.Location = new System.Drawing.Point(67, 109);
             this.dgvPropietarios.Name = "dgvPropietarios";
@@ -335,6 +347,50 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.btn_Añadir.Text = "Añadir";
             this.btn_Añadir.Click += new System.EventHandler(this.btn_Añadir_Click);
             // 
+            // btn_VerInactivo
+            // 
+            this.btn_VerInactivo.Animated = true;
+            this.btn_VerInactivo.BorderRadius = 8;
+            this.btn_VerInactivo.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_VerInactivo.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_VerInactivo.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_VerInactivo.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_VerInactivo.FillColor = System.Drawing.Color.Chocolate;
+            this.btn_VerInactivo.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.btn_VerInactivo.ForeColor = System.Drawing.Color.White;
+            this.btn_VerInactivo.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_VerInactivo.ImageOffset = new System.Drawing.Point(5, -2);
+            this.btn_VerInactivo.ImageSize = new System.Drawing.Size(25, 25);
+            this.btn_VerInactivo.Location = new System.Drawing.Point(580, 626);
+            this.btn_VerInactivo.Name = "btn_VerInactivo";
+            this.btn_VerInactivo.ShadowDecoration.BorderRadius = 14;
+            this.btn_VerInactivo.Size = new System.Drawing.Size(180, 45);
+            this.btn_VerInactivo.TabIndex = 44;
+            this.btn_VerInactivo.Text = "Ver Inactivo";
+            this.btn_VerInactivo.Click += new System.EventHandler(this.btn_VerInactivo_Click);
+            // 
+            // btn_VerActivo
+            // 
+            this.btn_VerActivo.Animated = true;
+            this.btn_VerActivo.BorderRadius = 8;
+            this.btn_VerActivo.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_VerActivo.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_VerActivo.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_VerActivo.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_VerActivo.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(192)))), ((int)(((byte)(0)))));
+            this.btn_VerActivo.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.btn_VerActivo.ForeColor = System.Drawing.Color.White;
+            this.btn_VerActivo.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_VerActivo.ImageOffset = new System.Drawing.Point(5, -2);
+            this.btn_VerActivo.ImageSize = new System.Drawing.Size(25, 25);
+            this.btn_VerActivo.Location = new System.Drawing.Point(580, 626);
+            this.btn_VerActivo.Name = "btn_VerActivo";
+            this.btn_VerActivo.ShadowDecoration.BorderRadius = 14;
+            this.btn_VerActivo.Size = new System.Drawing.Size(180, 45);
+            this.btn_VerActivo.TabIndex = 45;
+            this.btn_VerActivo.Text = "Ver Activo";
+            this.btn_VerActivo.Click += new System.EventHandler(this.btn_VerActivo_Click);
+            // 
             // Formulario_Propietarios
             // 
             this.ClientSize = new System.Drawing.Size(1212, 753);
@@ -342,6 +398,8 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.Controls.Add(this.btn_Eliminar);
             this.Controls.Add(this.btn_Añadir);
             this.Controls.Add(this.label1);
+            this.Controls.Add(this.btn_VerInactivo);
+            this.Controls.Add(this.btn_VerActivo);
             this.Name = "Formulario_Propietarios";
             this.Text = "Gestión de Propietarios";
             this.Load += new System.EventHandler(this.Formulario_Propietarios_Load);

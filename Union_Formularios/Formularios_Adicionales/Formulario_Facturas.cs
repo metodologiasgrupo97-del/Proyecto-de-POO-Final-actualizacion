@@ -1,9 +1,7 @@
 ﻿using Microsoft.Reporting.WinForms;
 using System;
-using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -14,14 +12,15 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         public Formulario_Facturas()
         {
             InitializeComponent();
-            dgvFacturas.CellDoubleClick += DgvFacturas_CellDoubleClick;
             this.Load += Formulario_Facturas_Load;
+            dgvFacturas.CellDoubleClick += DgvFacturas_CellDoubleClick;
         }
+
         private void Formulario_Facturas_Load(object sender, EventArgs e)
         {
             var asm = typeof(Formulario_Facturas).Assembly;
             var rdlcName = asm.GetManifestResourceNames()
-                              .FirstOrDefault(n => n.EndsWith(".Factura.rdlc"));
+                              .FirstOrDefault(n => n.EndsWith(".Factura.rdlc", StringComparison.OrdinalIgnoreCase));
             if (rdlcName == null)
             {
                 MessageBox.Show("No se encontró el recurso embebido 'Factura.rdlc'. Verifica Build Action = Embedded Resource.",
@@ -35,155 +34,270 @@ namespace Formulario_Principal_Car_EFULL.Formularios
 
             CargarFacturas();
         }
-        private void FormularioFacturacion_Load(object sender, EventArgs e)
-        {
-            CargarFacturas();
-        }
 
+        // =================== Listado ===================
         private void CargarFacturas()
         {
-            const string sql = @"
-            SELECT 
-                F.FacturaID,            
-                F.CodigoFactura,
-                P.Nombre + ' ' + P.Apellido AS Propietario,
-                V.Placa AS Vehiculo,
-                F.TipoServicio AS Servicio,
-                F.Fecha,
-                F.Total
-            FROM Facturas F
-            INNER JOIN Propietarios P ON F.ID_Propietario = P.ID_Propietario
-            INNER JOIN Vehiculos V    ON F.VehicleID     = V.VehicleID
-            ORDER BY F.Fecha DESC;";
-
             using (var cn = Conexion_SQL.OpenConnection())
-            using (var da = new SqlDataAdapter(sql, cn))
             {
-                var dt = new DataTable();
-                da.Fill(dt);
-                dgvFacturas.DataSource = dt;
-                if (dgvFacturas.Columns.Contains("FacturaID"))
-                    dgvFacturas.Columns["FacturaID"].Visible = false;
+                string sql = @"
+                SELECT 
+                    F.FacturaID,            
+                    F.CodigoFactura,
+                    (P.Nombre + ' ' + ISNULL(P.Apellido,'')) AS Propietario,
+                    V.Placa AS Vehiculo,
+                    TS.Nombre AS Servicio,
+                    F.Fecha,
+                    F.Total
+                FROM dbo.Facturas F
+                INNER JOIN dbo.Propietarios P ON F.ID_Propietario = P.ID_Propietario
+                INNER JOIN dbo.Vehiculos    V ON F.VehicleID     = V.VehicleID
+                LEFT  JOIN dbo.TipoServicio TS ON TS.TipoServicioID = F.TipoServicioID
+                ORDER BY F.Fecha DESC;";
+
+                using (var da = new SqlDataAdapter(sql, cn))
+                {
+                    var dt = new DataTable();
+                    da.Fill(dt);
+                    dgvFacturas.DataSource = dt;
+                    if (dgvFacturas.Columns.Contains("FacturaID"))
+                        dgvFacturas.Columns["FacturaID"].Visible = false;
+                }
             }
         }
 
         private void DgvFacturas_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0) return;
-            int facturaID = Convert.ToInt32(dgvFacturas.Rows[e.RowIndex].Cells["FacturaID"].Value);
-            CargarFacturaEnReportViewer(facturaID);   
+            var val = dgvFacturas.Rows[e.RowIndex].Cells["FacturaID"]?.Value;
+            if (val == null || val == DBNull.Value) return;
+            int facturaID = Convert.ToInt32(val);
+            CargarFacturaEnReportViewer(facturaID);
         }
 
+        // =============== helpers de detección de esquema ===============
+        private static bool HasColumn(SqlConnection cn, string fullTableName, string column)
+        {
+            using (var cmd = new SqlCommand(@"
+                SELECT 1
+                FROM sys.columns c
+                WHERE c.[object_id] = OBJECT_ID(@tbl) AND c.name = @col;", cn))
+            {
+                cmd.Parameters.AddWithValue("@tbl", fullTableName);
+                cmd.Parameters.AddWithValue("@col", column);
+                return cmd.ExecuteScalar() != null;
+            }
+        }
 
+        private static string BuildSqlCabecera(SqlConnection cn)
+        {
+            bool vHasMarcaID = HasColumn(cn, "dbo.Vehiculos", "MarcaID");
+            bool vHasModeloID = HasColumn(cn, "dbo.Vehiculos", "ModeloID");
+            bool vHasModeloAnioID = HasColumn(cn, "dbo.Vehiculos", "ModeloAnioID");
+            bool vHasMarcaTxt = HasColumn(cn, "dbo.Vehiculos", "Marca");
+            bool vHasModeloTxt = HasColumn(cn, "dbo.Vehiculos", "Modelo");
+            bool vHasAnioTxt = HasColumn(cn, "dbo.Vehiculos", "Anio");
+
+            string marcaExpr, modeloExpr, anioExpr;
+
+            string joins = @"
+INNER JOIN dbo.Propietarios   P  ON P.ID_Propietario = F.ID_Propietario
+INNER JOIN dbo.Vehiculos      V  ON V.VehicleID      = F.VehicleID
+LEFT  JOIN dbo.Users          U  ON U.UserID         = F.UserID
+LEFT  JOIN dbo.FacturaDetalle FD ON FD.FacturaID     = F.FacturaID
+LEFT  JOIN dbo.Repuestos      R  ON R.RepuestoID     = FD.RepuestoID
+LEFT  JOIN dbo.Impuestos      I  ON I.ImpuestoID     = R.ImpuestoID_Default
+LEFT  JOIN dbo.TipoServicio   TS ON TS.TipoServicioID = F.TipoServicioID";
+
+            if (vHasMarcaID && vHasModeloID && vHasModeloAnioID)
+            {
+                joins += @"
+LEFT  JOIN dbo.ModeloAnio     MaA ON MaA.ModeloAnioID = V.ModeloAnioID
+LEFT  JOIN dbo.ModeloVehiculo MO  ON MO.ModeloID      = V.ModeloID
+LEFT  JOIN dbo.MarcaVehiculo  MV  ON MV.MarcaID       = V.MarcaID";
+                marcaExpr = "MV.Nombre";
+                modeloExpr = "MO.Nombre";
+                anioExpr = "MaA.Anio";
+            }
+            else if (vHasModeloAnioID)
+            {
+                joins += @"
+LEFT  JOIN dbo.ModeloAnio     MaA ON MaA.ModeloAnioID = V.ModeloAnioID
+LEFT  JOIN dbo.ModeloVehiculo MO  ON MO.ModeloID      = MaA.ModeloID
+LEFT  JOIN dbo.MarcaVehiculo  MV  ON MV.MarcaID       = MO.MarcaID";
+                marcaExpr = "MV.Nombre";
+                modeloExpr = "MO.Nombre";
+                anioExpr = "MaA.Anio";
+            }
+            else if (vHasModeloID)
+            {
+                joins += @"
+LEFT  JOIN dbo.ModeloVehiculo MO  ON MO.ModeloID      = V.ModeloID
+LEFT  JOIN dbo.MarcaVehiculo  MV  ON MV.MarcaID       = MO.MarcaID";
+                marcaExpr = "MV.Nombre";
+                modeloExpr = "MO.Nombre";
+                anioExpr = vHasAnioTxt ? "V.Anio" : "NULL";
+            }
+            else
+            {
+                marcaExpr = vHasMarcaTxt ? "V.Marca" : "NULL";
+                modeloExpr = vHasModeloTxt ? "V.Modelo" : "NULL";
+                anioExpr = vHasAnioTxt ? "V.Anio" : "NULL";
+            }
+
+            string groupExtras = "";
+            if (marcaExpr != "NULL") groupExtras += ", " + marcaExpr;
+            if (modeloExpr != "NULL") groupExtras += ", " + modeloExpr;
+            if (anioExpr != "NULL") groupExtras += ", " + anioExpr;
+
+            string sql = $@"
+SELECT 
+    F.FacturaID,
+    F.CodigoFactura,
+    CONVERT(date, F.Fecha) AS Fecha,
+    TS.Nombre AS TipoServicio,
+    (ISNULL(U.FirstName,'') + CASE WHEN U.FirstName IS NULL OR U.LastName IS NULL THEN '' ELSE ' ' END + ISNULL(U.LastName,'')) AS Mecanico,
+    F.Observaciones,
+
+    (P.Nombre + ' ' + ISNULL(P.Apellido,'')) AS Propietario,
+    P.Cedula,
+    P.Telefono,
+    P.Correo,
+
+    V.Placa,
+    {marcaExpr}  AS Marca,
+    {modeloExpr} AS Modelo,
+    {anioExpr}   AS Anio,
+    V.Color,
+
+    F.Subtotal,
+    F.IVA,
+    F.Total,
+
+    /* Base con IVA: si no hay nada por detalle, usar F.Subtotal cuando F.IVA>0 */
+    COALESCE(
+        SUM(CASE 
+            WHEN ISNULL(FD.IVA,0) > 0 OR ISNULL(I.TasaDecimal,0) > 0
+            THEN FD.Cantidad * FD.PrecioUnitario ELSE 0 END),0)
+      + CASE 
+            WHEN COALESCE(SUM(CASE 
+                    WHEN ISNULL(FD.IVA,0) > 0 OR ISNULL(I.TasaDecimal,0) > 0
+                    THEN FD.Cantidad * FD.PrecioUnitario ELSE 0 END),0) = 0
+                 AND F.IVA > 0 
+            THEN F.Subtotal ELSE 0 END
+      AS subtotalbaseIVA,
+
+    COALESCE(
+        SUM(CASE 
+            WHEN ISNULL(FD.IVA,0) = 0 AND ISNULL(I.TasaDecimal,0) = 0 
+            THEN FD.Cantidad * FD.PrecioUnitario ELSE 0 END),0)
+      + CASE 
+            WHEN COALESCE(SUM(CASE 
+                    WHEN ISNULL(FD.IVA,0) = 0 AND ISNULL(I.TasaDecimal,0) = 0 
+                    THEN FD.Cantidad * FD.PrecioUnitario ELSE 0 END),0) = 0
+                 AND ISNULL(F.IVA,0) = 0
+            THEN F.Subtotal ELSE 0 END
+      AS Subtotal10,
+
+    COALESCE(SUM(CASE 
+        WHEN ISNULL(FD.IVA,0) = 0 AND I.Codigo IN ('NO_OBJ','NOOBJ','NO_OBJETO','NOOBJETO','EXE','EXENTO')
+        THEN FD.Cantidad * FD.PrecioUnitario ELSE 0 END),0) AS SubtotalNoObjeto,
+
+    COALESCE(SUM(CASE 
+        WHEN ISNULL(FD.IVA,0) = 0 AND I.ImpuestoID IS NULL
+        THEN FD.Cantidad * FD.PrecioUnitario ELSE 0 END),0) AS SubtotalSinImpuestos
+
+FROM dbo.Facturas F
+{joins}
+WHERE F.FacturaID = @FacturaID
+GROUP BY
+    F.FacturaID, F.CodigoFactura, CONVERT(date, F.Fecha),
+    TS.Nombre, F.Observaciones,
+    (ISNULL(U.FirstName,'') + CASE WHEN U.FirstName IS NULL OR U.LastName IS NULL THEN '' ELSE ' ' END + ISNULL(U.LastName,'')),
+    (P.Nombre + ' ' + ISNULL(P.Apellido,'')), P.Cedula, P.Telefono, P.Correo,
+    V.Placa, V.Color,
+    F.Subtotal, F.IVA, F.Total{groupExtras};";
+            return sql;
+        }
+
+        // =================== Cargar en ReportViewer ===================
         private void CargarFacturaEnReportViewer(int facturaID)
         {
             try
             {
                 using (var cn = Conexion_SQL.OpenConnection())
                 {
-                    // Detectar columnas de Vehiculos (marca/modelo/año) —lo de tu código está bien.
-                    string colMarca = null, colModelo = null, colAnio = null;
-                    using (var cmdCols = new SqlCommand(
-                        "SELECT name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Vehiculos');", cn))
-                    using (var rd = cmdCols.ExecuteReader())
-                    {
-                        var cols = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                        while (rd.Read()) cols.Add(rd.GetString(0));
-
-                        string[] candsMarca = { "ID_Marca", "MarcaID", "ID_MarcaVehiculo", "IDMarca", "IdMarca" };
-                        string[] candsModelo = { "ID_Modelo", "ModeloID", "ID_ModeloVehiculo", "IDModelo", "IdModelo" };
-                        string[] candsAnio = { "ID_Anio", "AnioID", "ID_ModeloAnio", "IDAnio", "IdAnio", "ID_Año", "AnoID" };
-
-                        colMarca = candsMarca.FirstOrDefault(cols.Contains);
-                        colModelo = candsModelo.FirstOrDefault(cols.Contains);
-                        colAnio = candsAnio.FirstOrDefault(cols.Contains);
-                    }
-
-                    string sqlCab = (colMarca != null && colModelo != null && colAnio != null)
-                    ? $@"
-                SELECT 
-                    F.FacturaID,
-                    F.CodigoFactura,
-                    F.Fecha,
-                    F.TipoServicio,
-                    (P.Nombre + ' ' + P.Apellido) AS Propietario,
-                    P.Cedula, 
-                    P.Telefono, 
-                    P.Correo AS Email,      -- << alias clave
-                    V.Placa,
-                    MV.Nombre AS Marca,
-                    MO.Nombre AS Modelo,
-                    AN.Anio,
-                    V.Color,
-                    F.Subtotal,
-                    F.IVA,
-                    F.Total
-                FROM Facturas F
-                INNER JOIN Propietarios P ON F.ID_Propietario = P.ID_Propietario
-                INNER JOIN Vehiculos V    ON F.VehicleID     = V.VehicleID
-                LEFT JOIN MarcaVehiculo  MV ON MV.ID_Marca  = V.{colMarca}
-                LEFT JOIN ModeloVehiculo MO ON MO.ID_Modelo = V.{colModelo}
-                LEFT JOIN ModeloAnio     AN ON AN.ID_Anio   = V.{colAnio}
-                WHERE F.FacturaID = @FacturaID;"
-                    : @"
-                SELECT 
-                    F.FacturaID,
-                    F.CodigoFactura,
-                    F.Fecha,
-                    F.TipoServicio,
-                    (P.Nombre + ' ' + P.Apellido) AS Propietario,
-                    P.Cedula, 
-                    P.Telefono, 
-                    P.Correo AS Email,      -- << alias clave
-                    V.Placa,
-                    NULL AS Marca,
-                    NULL AS Modelo,
-                    NULL AS Anio,
-                    V.Color,
-                    F.Subtotal,
-                    F.IVA,
-                    F.Total
-                FROM Facturas F
-                INNER JOIN Propietarios P ON F.ID_Propietario = P.ID_Propietario
-                INNER JOIN Vehiculos V    ON F.VehicleID     = V.VehicleID
-                WHERE F.FacturaID = @FacturaID;";
-
+                    var dtEmpresa = new DataTable("EmpresaDT");
+                    const string sqlEmpresa = @"
+SELECT TOP 1
+EmpresaID, RazonSocial, NombreComercial, RUC, Direccion, Telefono, Correo,
+Logo, COALESCE(LogoMimeType,'image/png') AS LogoMimeType
+FROM dbo.Empresa
+ORDER BY EmpresaID;";
+                    using (var da = new SqlDataAdapter(sqlEmpresa, cn))
+                        da.Fill(dtEmpresa);
+                    // FacturaDT (cabecera)
                     var dtCab = new DataTable("FacturaDT");
-                    using (var cmdCab = new SqlCommand(sqlCab, cn))
+                    string sqlCab = BuildSqlCabecera(cn);
+                    using (var cmd = new SqlCommand(sqlCab, cn))
                     {
-                        cmdCab.Parameters.Add("@FacturaID", SqlDbType.Int).Value = facturaID;
-                        using (var daCab = new SqlDataAdapter(cmdCab))
-                            daCab.Fill(dtCab);
+                        cmd.Parameters.Add("@FacturaID", SqlDbType.Int).Value = facturaID;
+                        using (var da = new SqlDataAdapter(cmd))
+                            da.Fill(dtCab);
                     }
-
-                    const string sqlDet = @"
-                SELECT 
-                    ROW_NUMBER() OVER (ORDER BY FD.FacturaDetalleID) AS Item,
-                    FD.RepuestoID,
-                    COALESCE(FD.Descripcion, R.Nombre) AS Descripcion,
-                    FD.ClaveUnidad,
-                    FD.Cantidad,
-                    FD.PrecioUnitario,
-                    (FD.Cantidad * FD.PrecioUnitario) AS Subtotal,
-                    ISNULL(FD.IVA, 0) AS IVA,
-                    (FD.Cantidad * FD.PrecioUnitario) + ISNULL(FD.IVA,0) AS TotalLinea
-                FROM FacturaDetalle FD
-                LEFT JOIN Repuestos R ON R.RepuestoID = FD.RepuestoID
-                WHERE FD.FacturaID = @FacturaID
-                ORDER BY FD.FacturaDetalleID;";
 
                     var dtDet = new DataTable("FacturaDetalleDT");
-                    using (var cmdDet = new SqlCommand(sqlDet, cn))
+                    const string sqlDet = @"
+                    SELECT 
+                        ROW_NUMBER() OVER (ORDER BY FD.FacturaDetalleID) AS Item,
+                        FD.RepuestoID,
+                        COALESCE(FD.Descripcion, R.Nombre) AS Descripcion,
+                        FD.ClaveUnidad,
+                        FD.Cantidad,
+                        FD.PrecioUnitario,
+                        (FD.Cantidad * FD.PrecioUnitario) AS Subtotal,
+                        ISNULL(FD.IVA, 0) AS IVA,
+                        (FD.Cantidad * FD.PrecioUnitario) + ISNULL(FD.IVA,0) AS TotalLinea
+                    FROM dbo.FacturaDetalle FD
+                    LEFT JOIN dbo.Repuestos R ON R.RepuestoID = FD.RepuestoID
+                    WHERE FD.FacturaID = @FacturaID
+                    ORDER BY FD.FacturaDetalleID;";
+                    using (var cmd = new SqlCommand(sqlDet, cn))
                     {
-                        cmdDet.Parameters.Add("@FacturaID", SqlDbType.Int).Value = facturaID;
-                        using (var daDet = new SqlDataAdapter(cmdDet))
-                            daDet.Fill(dtDet);
+                        cmd.Parameters.Add("@FacturaID", SqlDbType.Int).Value = facturaID;
+                        using (var da = new SqlDataAdapter(cmd))
+                            da.Fill(dtDet);
                     }
 
-                    // Enlazar datasets (nombres EXACTOS como en el RDLC)
                     Facturas_Preview.LocalReport.DataSources.Clear();
-                    Facturas_Preview.LocalReport.DataSources.Add(new ReportDataSource("dsFactura", dtCab));
-                    Facturas_Preview.LocalReport.DataSources.Add(new ReportDataSource("dsFacturaDetalle", dtDet));
+
+                    var expected = Facturas_Preview.LocalReport.GetDataSourceNames().ToList();
+                    if (expected.Count > 0)
+                    {
+                        string dsEmpresaName = expected.FirstOrDefault(n => n.Equals("dsEmpresa", StringComparison.OrdinalIgnoreCase))
+                                               ?? expected.FirstOrDefault(n => n.IndexOf("Empresa", StringComparison.OrdinalIgnoreCase) >= 0)
+                                               ?? expected[0];
+
+                        string dsDetName = expected.FirstOrDefault(n => n.Equals("dsFacturaDetalle", StringComparison.OrdinalIgnoreCase))
+                                           ?? expected.FirstOrDefault(n => n.IndexOf("Detalle", StringComparison.OrdinalIgnoreCase) >= 0)
+                                           ?? expected.FirstOrDefault(n => n.IndexOf("Detalle", StringComparison.OrdinalIgnoreCase) < 0 && n.IndexOf("Factura", StringComparison.OrdinalIgnoreCase) >= 0)
+                                           ?? (expected.Count > 1 ? expected[1] : expected[0]);
+
+                        string dsCabName = expected.FirstOrDefault(n => n.Equals("dsFactura", StringComparison.OrdinalIgnoreCase))
+                                           ?? expected.FirstOrDefault(n => n.IndexOf("Factura", StringComparison.OrdinalIgnoreCase) >= 0 && n.IndexOf("Detalle", StringComparison.OrdinalIgnoreCase) < 0)
+                                           ?? expected.FirstOrDefault(n => n != dsEmpresaName && n != dsDetName)
+                                           ?? expected.Last();
+
+                        Facturas_Preview.LocalReport.DataSources.Add(new ReportDataSource(dsEmpresaName, dtEmpresa));
+                        Facturas_Preview.LocalReport.DataSources.Add(new ReportDataSource(dsCabName, dtCab));
+                        Facturas_Preview.LocalReport.DataSources.Add(new ReportDataSource(dsDetName, dtDet));
+                    }
+                    else
+                    {
+                        Facturas_Preview.LocalReport.DataSources.Add(new ReportDataSource("dsEmpresa", dtEmpresa));
+                        Facturas_Preview.LocalReport.DataSources.Add(new ReportDataSource("dsFactura", dtCab));
+                        Facturas_Preview.LocalReport.DataSources.Add(new ReportDataSource("dsFacturaDetalle", dtDet));
+                    }
 
                     Facturas_Preview.RefreshReport();
                 }
@@ -193,12 +307,8 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                 MessageBox.Show("Error al cargar la factura: " + ex.Message, "Reporte",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-        }
 
-        private Guna.UI2.WinForms.Guna2DataGridView dgvFacturas;
-        private Guna.UI2.WinForms.Guna2ShadowPanel panelReporte;
-        private FontAwesome.Sharp.IconPictureBox pictureBoxFactura;
-        private Guna.UI2.WinForms.Guna2ShadowPanel guna2ShadowPanel2;
+        }        private Guna.UI2.WinForms.Guna2DataGridView dgvFacturas;
         private Label label2;
         private Microsoft.Reporting.WinForms.ReportViewer Facturas_Preview;
         private Label label1;
@@ -213,52 +323,47 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         }
         private void InitializeComponent()
         {
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle4 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle5 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle6 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
             this.dgvFacturas = new Guna.UI2.WinForms.Guna2DataGridView();
             this.label1 = new System.Windows.Forms.Label();
-            this.panelReporte = new Guna.UI2.WinForms.Guna2ShadowPanel();
             this.Facturas_Preview = new Microsoft.Reporting.WinForms.ReportViewer();
-            this.pictureBoxFactura = new FontAwesome.Sharp.IconPictureBox();
-            this.guna2ShadowPanel2 = new Guna.UI2.WinForms.Guna2ShadowPanel();
             this.label2 = new System.Windows.Forms.Label();
             ((System.ComponentModel.ISupportInitialize)(this.dgvFacturas)).BeginInit();
-            this.panelReporte.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.pictureBoxFactura)).BeginInit();
-            this.guna2ShadowPanel2.SuspendLayout();
             this.SuspendLayout();
             // 
             // dgvFacturas
             // 
             this.dgvFacturas.AllowUserToAddRows = false;
             this.dgvFacturas.AllowUserToDeleteRows = false;
-            dataGridViewCellStyle4.BackColor = System.Drawing.Color.White;
-            this.dgvFacturas.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
-            dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle5.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(88)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle5.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            dataGridViewCellStyle5.ForeColor = System.Drawing.Color.White;
-            dataGridViewCellStyle5.SelectionBackColor = System.Drawing.SystemColors.Highlight;
-            dataGridViewCellStyle5.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
-            dataGridViewCellStyle5.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-            this.dgvFacturas.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
+            dataGridViewCellStyle1.BackColor = System.Drawing.Color.White;
+            this.dgvFacturas.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
+            this.dgvFacturas.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle;
+            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(88)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle2.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
+            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.SystemColors.Highlight;
+            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
+            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+            this.dgvFacturas.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
             this.dgvFacturas.ColumnHeadersHeight = 15;
             this.dgvFacturas.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.EnableResizing;
-            dataGridViewCellStyle6.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle6.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle6.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            dataGridViewCellStyle6.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
-            dataGridViewCellStyle6.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle6.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
-            dataGridViewCellStyle6.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
-            this.dgvFacturas.DefaultCellStyle = dataGridViewCellStyle6;
+            dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle3.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
+            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
+            dataGridViewCellStyle3.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            this.dgvFacturas.DefaultCellStyle = dataGridViewCellStyle3;
             this.dgvFacturas.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
-            this.dgvFacturas.Location = new System.Drawing.Point(15, 12);
+            this.dgvFacturas.Location = new System.Drawing.Point(20, 76);
             this.dgvFacturas.Name = "dgvFacturas";
             this.dgvFacturas.ReadOnly = true;
             this.dgvFacturas.RowHeadersVisible = false;
-            this.dgvFacturas.Size = new System.Drawing.Size(639, 615);
+            this.dgvFacturas.Size = new System.Drawing.Size(609, 659);
             this.dgvFacturas.TabIndex = 47;
             this.dgvFacturas.ThemeStyle.AlternatingRowsStyle.BackColor = System.Drawing.Color.White;
             this.dgvFacturas.ThemeStyle.AlternatingRowsStyle.Font = null;
@@ -286,81 +391,41 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             // 
             this.label1.AutoSize = true;
             this.label1.Font = new System.Drawing.Font("Montserrat SemiBold", 18F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label1.Location = new System.Drawing.Point(18, 21);
+            this.label1.Location = new System.Drawing.Point(13, 21);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(259, 38);
             this.label1.TabIndex = 44;
             this.label1.Text = "Facturas generadas";
             // 
-            // panelReporte
-            // 
-            this.panelReporte.BackColor = System.Drawing.Color.Transparent;
-            this.panelReporte.Controls.Add(this.Facturas_Preview);
-            this.panelReporte.Controls.Add(this.pictureBoxFactura);
-            this.panelReporte.FillColor = System.Drawing.Color.White;
-            this.panelReporte.Location = new System.Drawing.Point(698, 84);
-            this.panelReporte.Name = "panelReporte";
-            this.panelReporte.ShadowColor = System.Drawing.Color.Black;
-            this.panelReporte.Size = new System.Drawing.Size(490, 642);
-            this.panelReporte.TabIndex = 48;
-            // 
             // Facturas_Preview
             // 
-            this.Facturas_Preview.Location = new System.Drawing.Point(7, 6);
+            this.Facturas_Preview.Location = new System.Drawing.Point(640, 76);
             this.Facturas_Preview.Name = "Facturas_Preview";
             this.Facturas_Preview.ServerReport.BearerToken = null;
-            this.Facturas_Preview.Size = new System.Drawing.Size(478, 628);
+            this.Facturas_Preview.Size = new System.Drawing.Size(556, 659);
             this.Facturas_Preview.TabIndex = 1;
-            // 
-            // pictureBoxFactura
-            // 
-            this.pictureBoxFactura.BackColor = System.Drawing.Color.Transparent;
-            this.pictureBoxFactura.ForeColor = System.Drawing.SystemColors.ControlText;
-            this.pictureBoxFactura.IconChar = FontAwesome.Sharp.IconChar.None;
-            this.pictureBoxFactura.IconColor = System.Drawing.SystemColors.ControlText;
-            this.pictureBoxFactura.IconFont = FontAwesome.Sharp.IconFont.Auto;
-            this.pictureBoxFactura.IconSize = 463;
-            this.pictureBoxFactura.Location = new System.Drawing.Point(14, 12);
-            this.pictureBoxFactura.Name = "pictureBoxFactura";
-            this.pictureBoxFactura.Size = new System.Drawing.Size(463, 615);
-            this.pictureBoxFactura.TabIndex = 0;
-            this.pictureBoxFactura.TabStop = false;
-            // 
-            // guna2ShadowPanel2
-            // 
-            this.guna2ShadowPanel2.BackColor = System.Drawing.Color.Transparent;
-            this.guna2ShadowPanel2.Controls.Add(this.dgvFacturas);
-            this.guna2ShadowPanel2.FillColor = System.Drawing.Color.White;
-            this.guna2ShadowPanel2.Location = new System.Drawing.Point(25, 84);
-            this.guna2ShadowPanel2.Name = "guna2ShadowPanel2";
-            this.guna2ShadowPanel2.ShadowColor = System.Drawing.Color.Black;
-            this.guna2ShadowPanel2.Size = new System.Drawing.Size(667, 642);
-            this.guna2ShadowPanel2.TabIndex = 49;
             // 
             // label2
             // 
             this.label2.AutoSize = true;
             this.label2.Font = new System.Drawing.Font("Montserrat SemiBold", 18F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label2.Location = new System.Drawing.Point(705, 21);
+            this.label2.Location = new System.Drawing.Point(633, 21);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(116, 38);
+            this.label2.Size = new System.Drawing.Size(110, 38);
             this.label2.TabIndex = 50;
-            this.label2.Text = "Factura:";
+            this.label2.Text = "Factura";
             // 
             // Formulario_Facturas
             // 
-            this.ClientSize = new System.Drawing.Size(1212, 753);
+            this.ClientSize = new System.Drawing.Size(1249, 778);
+            this.Controls.Add(this.dgvFacturas);
+            this.Controls.Add(this.Facturas_Preview);
             this.Controls.Add(this.label2);
-            this.Controls.Add(this.guna2ShadowPanel2);
-            this.Controls.Add(this.panelReporte);
             this.Controls.Add(this.label1);
             this.Name = "Formulario_Facturas";
             this.Text = "Facturación";
             this.Load += new System.EventHandler(this.Formulario_Facturas_Load);
             ((System.ComponentModel.ISupportInitialize)(this.dgvFacturas)).EndInit();
-            this.panelReporte.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)(this.pictureBoxFactura)).EndInit();
-            this.guna2ShadowPanel2.ResumeLayout(false);
             this.ResumeLayout(false);
             this.PerformLayout();
 

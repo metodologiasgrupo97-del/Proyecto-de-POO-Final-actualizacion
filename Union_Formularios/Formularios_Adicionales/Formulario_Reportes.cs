@@ -1,10 +1,11 @@
-﻿using System;
+﻿using ClosedXML.Excel;
+using ScottPlot.WinForms;            
+using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using System.Drawing;
-using ClosedXML.Excel;
-using System.Drawing.Imaging;
-using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
@@ -14,35 +15,51 @@ namespace Formulario_Principal_Car_EFULL.Formularios
     public partial class Formulario_Reportes : Form
     {
         private int? _selectedUserId;
+        private readonly BindingSource _bs = new BindingSource();
+        private DataTable _dt = new DataTable();
+        private bool _handlersWired;
+        private bool _loadedOnce;
+        private bool _isExporting;
+
+        private const string COL_MARCA_DB = "MarcaVehiculo";
+
+        private Panel _pnlGrafica;
+        private TabControl _tabsGrafica;
+        private FormsPlot _pltOrdenesPorDia;
+        private FormsPlot _pltIngresosPorDia;
+        private FormsPlot _pltServiciosTop;
+        private FormsPlot _pltMetodoPago;
+        private FormsPlot _pltTecnicosTop;
+        private FormsPlot _pltMarcasTop;
+
+        private sealed class EmpresaDatos
+        {
+            public int EmpresaID { get; set; }
+            public string RazonSocial { get; set; }
+            public string NombreComercial { get; set; }
+            public string RUC { get; set; }
+            public string Direccion { get; set; }
+            public string Telefono { get; set; }
+            public string Correo { get; set; }
+            public string ColorPrimarioHex { get; set; }
+            public string ColorSecundarioHex { get; set; }
+            public byte[] Logo { get; set; }
+        }
 
         public Formulario_Reportes()
         {
             InitializeComponent();
 
-            // === Fecha: Guna2 – “vacío” y formato ===
             ConfigurarDtpNullable(dtp_Fecha_Inicial);
             ConfigurarDtpNullable(dtp_Fecha_Final);
-
-            // Limitar a hoy (no futuro)
             dtp_Fecha_Inicial.MaxDate = DateTime.Today;
             dtp_Fecha_Final.MaxDate = DateTime.Today;
 
             ConfigurarGrid();
             txt_select_mecanico.ReadOnly = true;
-
-            // Asegurar que los handlers se suscriben SOLO una vez
             WireHandlersOnce();
+            CrearVistaGrafica();
         }
-
-        private readonly BindingSource _bs = new BindingSource();
-        private DataTable _dt = new DataTable();
-
-        // Guards para evitar dobles suscripciones/ejecuciones
-        private bool _handlersWired;
-        private bool _loadedOnce;
-
-        // Flag de exportación
-        private bool _isExporting;
 
         private void WireHandlersOnce()
         {
@@ -63,12 +80,11 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             btn_Seleccionar_Trabajador.Click -= btn_Seleccionar_Trabajador_Click;
             btn_Seleccionar_Trabajador.Click += btn_Seleccionar_Trabajador_Click;
 
-            // Botón alterno (si existe en tu form)
-            if (this.Controls.Find("btn_Seleccionar_Propietario_Reporte", true).FirstOrDefault() is Button bAlt)
-            {
-                bAlt.Click -= btn_Seleccionar_Trabajador_Click;
-                bAlt.Click += btn_Seleccionar_Trabajador_Click;
-            }
+            btn_Vista_Grafica.Click -= btn_Vista_Grafica_Click;
+            btn_Vista_Grafica.Click += btn_Vista_Grafica_Click;
+
+            btn_datagrid.Click -= btn_datagrid_Click;
+            btn_datagrid.Click += btn_datagrid_Click;
 
             _handlersWired = true;
         }
@@ -91,7 +107,6 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             dgvReportes.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
         }
 
-        // Inicia “vacío” y activa formato al cambiar
         private void ConfigurarDtpNullable(Guna.UI2.WinForms.Guna2DateTimePicker dtp)
         {
             dtp.Checked = false;
@@ -102,15 +117,13 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                 dtp.CustomFormat = "dd/MM/yyyy";
                 dtp.Checked = true;
                 if (dtp.Value.Date > DateTime.Today)
-                {
                     dtp.Value = DateTime.Today;
-                }
             };
         }
 
         private void Reportes_Load(object sender, EventArgs e)
         {
-            if (_loadedOnce) return; // evita doble ejecución si el diseñador también llama
+            if (_loadedOnce) return;
             _loadedOnce = true;
 
             try
@@ -125,23 +138,25 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             }
         }
 
-        // =================== Carga de filtros ===================
         private void CargarCombos()
         {
             try
             {
                 using (var cn = Conexion_SQL.OpenConnection())
                 {
-
                     // Placas
-                    using (var da = new SqlDataAdapter(@"SELECT DISTINCT v.Placa FROM Vehiculos v INNER JOIN Facturas f ON f.VehicleID = v.VehicleID ORDER BY v.Placa;", cn))
+                    using (var da = new SqlDataAdapter(
+                        @"SELECT DISTINCT v.Placa
+                  FROM Vehiculos v
+                  INNER JOIN Facturas f ON f.VehicleID = v.VehicleID
+                  ORDER BY v.Placa;", cn))
                     {
                         var t = new DataTable();
                         da.Fill(t);
                         Cmbox_Select_Placa.DataSource = t;
                         Cmbox_Select_Placa.DisplayMember = "Placa";
                         Cmbox_Select_Placa.ValueMember = "Placa";
-                        Cmbox_Select_Placa.SelectedIndex = -1; 
+                        Cmbox_Select_Placa.SelectedIndex = -1;
                     }
 
                     // Códigos de factura
@@ -156,39 +171,64 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                         cmb_Codigo_Factura_Reporte.SelectedIndex = -1;
                     }
 
-                    // Servicios registrados (desde Facturas.TipoServicio)
-                    using (var da = new SqlDataAdapter(
-                        "SELECT DISTINCT TipoServicio FROM Facturas WHERE ISNULL(TipoServicio,'')<>'' ORDER BY TipoServicio", cn))
-                    {
-                        var t = new DataTable();
-                        da.Fill(t);
-                        cmb_Servicio_realizado_Reporte.DataSource = t;
-                        cmb_Servicio_realizado_Reporte.DisplayMember = "TipoServicio";
-                        cmb_Servicio_realizado_Reporte.ValueMember = "TipoServicio";
-                        cmb_Servicio_realizado_Reporte.SelectedIndex = -1;
-                    }
-
+                    // Comprobante (método de pago)
                     ComboBox cmbComp = this.Controls.Find("cmb_Comprobante_Reporte", true).FirstOrDefault() as ComboBox
-                                      ?? this.Controls.Find("cmb_Comprobante", true).FirstOrDefault() as ComboBox;
+                                       ?? this.Controls.Find("cmb_Comprobante", true).FirstOrDefault() as ComboBox;
+
                     using (var da = new SqlDataAdapter(
-                                   "SELECT DISTINCT MetodoPago FROM Facturas WHERE ISNULL(MetodoPago,'')<>'' ORDER BY MetodoPago", cn))
+                        "SELECT DISTINCT MetodoPago FROM Facturas WHERE ISNULL(MetodoPago,'')<>'' ORDER BY MetodoPago", cn))
                     {
                         var t = new DataTable();
                         da.Fill(t);
                         cmbComp.Items.Clear();
                         if (t.Rows.Count > 0)
-                        {
                             foreach (DataRow r in t.Rows)
                                 cmbComp.Items.Add(Convert.ToString(r["MetodoPago"]));
-                        }
                         else
-                        {
                             cmbComp.Items.AddRange(new object[] { "Efectivo", "Tarjeta", "Transferencia" });
-                        }
+
                         cmbComp.SelectedIndex = -1;
                         cmbComp.Text = string.Empty;
                     }
 
+                    // Servicios
+                    using (var da = new SqlDataAdapter(
+                        @"SELECT ts.TipoServicioID, ts.Nombre
+                  FROM TipoServicio ts
+                  WHERE ISNULL(ts.Activo,1)=1
+                  ORDER BY ts.Nombre", cn))
+                    {
+                        var t = new DataTable();
+                        da.Fill(t);
+                        cmb_Servicio_realizado_Reporte.DataSource = t;
+                        cmb_Servicio_realizado_Reporte.DisplayMember = "Nombre";
+                        cmb_Servicio_realizado_Reporte.ValueMember = "TipoServicioID";
+                        cmb_Servicio_realizado_Reporte.SelectedIndex = -1;
+                        cmb_Servicio_realizado_Reporte.Enabled = t.Rows.Count > 0;
+                    }
+
+                    // NUEVO: Marcas
+                    ComboBox cmbMarca = this.Controls.Find("Cmbox_Marcas_Filtro", true).FirstOrDefault() as ComboBox;
+                    if (cmbMarca != null)
+                    {
+                        using (var da = new SqlDataAdapter(@"
+                    SELECT DISTINCT mv.Nombre AS Marca
+                    FROM Vehiculos v
+                    INNER JOIN Facturas f ON f.VehicleID = v.VehicleID
+                    LEFT JOIN MarcaVehiculo mv ON mv.MarcaID = v.MarcaID
+                    WHERE ISNULL(mv.Nombre,'') <> ''
+                    ORDER BY mv.Nombre;", cn))
+                        {
+                            var t = new DataTable();
+                            da.Fill(t);
+                            cmbMarca.DataSource = t;
+                            cmbMarca.DisplayMember = "Marca";
+                            cmbMarca.ValueMember = "Marca";
+                            cmbMarca.SelectedIndex = -1;
+                            cmbMarca.Text = string.Empty;
+                            cmbMarca.Enabled = t.Rows.Count > 0;
+                        }
+                    }
                 }
             }
             catch (Exception ex)
@@ -198,79 +238,54 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             }
         }
 
-        // =================== Query principal ===================
         private void CargarReportes()
         {
             try
             {
                 var sql = new StringBuilder(@"
-                SELECT
-                f.CodigoFactura                                       AS [Codigo de Factura],
-                f.FechaMantenimiento                                  AS [Fecha del mantenimiento],
-                v.Placa                                               AS [Placa],
-                (p.Nombre + ' ' + p.Apellido)                         AS [Propietario],
-                ISNULL(NULLIF(f.TipoServicio,''),'(Sin registro)')    AS [Servicio],
-                ISNULL(NULLIF(f.MetodoPago,''),'(Sin registro)')    AS [Metodo de Pago],
-                ISNULL(u.FirstName + ' ' + u.LastName,'(Sin técnico)')AS [Tecnico],
-                f.Total                                               AS [Total]
-                FROM Facturas f
-                JOIN Vehiculos v     ON v.VehicleID = f.VehicleID
-                JOIN Propietarios p  ON p.ID_Propietario = f.ID_Propietario
-                LEFT JOIN Users u    ON u.UserID = f.UserID
-                WHERE 1=1");
+        SELECT 
+            f.CodigoFactura                                       AS [Codigo de Factura],
+            ISNULL(NULLIF(mv.Nombre,''),'(Sin registro)')         AS [Marca],
+            f.FechaMantenimiento                                  AS [Fecha del mantenimiento],
+            v.Placa                                               AS [Placa], 
+            (p.Nombre + ' ' + p.Apellido)                         AS [Propietario],
+            ISNULL(ts.Nombre,'(Sin registro)')                    AS [Servicio],
+            ts.TipoServicioID                                     AS [ServicioID],
+            ISNULL(NULLIF(f.MetodoPago,''),'(Sin registro)')      AS [Metodo de Pago],
+            ISNULL(u.FirstName + ' ' + u.LastName,'(Sin técnico)')AS [Tecnico],
+            f.Total                                               AS [Total]
+        FROM Facturas f
+        JOIN Vehiculos      v  ON v.VehicleID = f.VehicleID
+        JOIN Propietarios   p  ON p.ID_Propietario = f.ID_Propietario
+        LEFT JOIN Users     u  ON u.UserID = f.UserID
+        LEFT JOIN TipoServicio ts ON ts.TipoServicioID = f.TipoServicioID
+        LEFT JOIN MarcaVehiculo mv ON mv.MarcaID = v.MarcaID
+        WHERE 1=1");
 
-                var cmdParams = new System.Collections.Generic.List<SqlParameter>();
+                var cmdParams = new List<SqlParameter>();
 
-                // ===== Fechas =====
-                DateTime? ini = dtp_Fecha_Inicial.Checked ? dtp_Fecha_Inicial.Value.Date : (DateTime?)null;
-                DateTime? fin = dtp_Fecha_Final.Checked ? dtp_Fecha_Final.Value.Date : (DateTime?)null;
-
-                // Forzar que no haya fechas futuras (por si acaso)
-                if (ini.HasValue && ini.Value > DateTime.Today) ini = DateTime.Today;
-                if (fin.HasValue && fin.Value > DateTime.Today) fin = DateTime.Today;
-
-                if (fin.HasValue && !ini.HasValue)
+                if (dtp_Fecha_Inicial.Checked || dtp_Fecha_Final.Checked)
                 {
-                    MessageBox.Show("Para usar 'Fecha hasta', primero selecciona 'Fecha desde'.",
-                        "Filtros por fecha", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-                if (ini.HasValue && !fin.HasValue)
-                    fin = DateTime.Today;
-
-                if (ini.HasValue && fin.HasValue)
-                {
-                    if (fin.Value < ini.Value)
-                    {
-                        MessageBox.Show("La fecha final no puede ser menor a la fecha inicial.",
-                            "Filtros por fecha", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        return;
-                    }
-                    sql.AppendLine("  AND f.FechaMantenimiento BETWEEN @FIni AND @FFin");
-                    cmdParams.Add(new SqlParameter("@FIni", ini.Value));
-                    cmdParams.Add(new SqlParameter("@FFin", fin.Value));
+                    var desde = dtp_Fecha_Inicial.Checked ? dtp_Fecha_Inicial.Value.Date : new DateTime(1900, 1, 1);
+                    var hasta = dtp_Fecha_Final.Checked ? dtp_Fecha_Final.Value.Date.AddDays(1).AddTicks(-1)
+                                : (dtp_Fecha_Inicial.Checked ? DateTime.Today.Date.AddDays(1).AddTicks(-1) : new DateTime(9999, 12, 31));
+                    sql.AppendLine("  AND f.FechaMantenimiento BETWEEN @desde AND @hasta");
+                    cmdParams.Add(new SqlParameter("@desde", desde));
+                    cmdParams.Add(new SqlParameter("@hasta", hasta));
                 }
 
-                // ===== Placa =====
-                if (Cmbox_Select_Placa.SelectedIndex >= 0)
+                if (Cmbox_Select_Placa.SelectedIndex >= 0 || !string.IsNullOrWhiteSpace(Cmbox_Select_Placa.Text))
                 {
                     sql.AppendLine("  AND v.Placa = @Placa");
-                    cmdParams.Add(new SqlParameter("@Placa", Cmbox_Select_Placa.SelectedValue.ToString()));
+                    cmdParams.Add(new SqlParameter("@Placa", (object)(Cmbox_Select_Placa.SelectedValue ?? Cmbox_Select_Placa.Text) ?? DBNull.Value));
                 }
 
-                // ===== Mecánico =====
                 if (_selectedUserId.HasValue)
                 {
                     sql.AppendLine("  AND f.UserID = @UserID");
                     cmdParams.Add(new SqlParameter("@UserID", _selectedUserId.Value));
                 }
-                else if (!string.IsNullOrWhiteSpace(txt_select_mecanico.Text))
-                {
-                    sql.AppendLine("  AND ISNULL(u.FirstName + ' ' + u.LastName,'') LIKE @Mec");
-                    cmdParams.Add(new SqlParameter("@Mec", "%" + txt_select_mecanico.Text.Trim() + "%"));
-                }
 
-                // ===== Comprobante (Método de pago) =====
                 ComboBox cmbComp = this.Controls.Find("cmb_Comprobante_Reporte", true).FirstOrDefault() as ComboBox
                                    ?? this.Controls.Find("cmb_Comprobante", true).FirstOrDefault() as ComboBox;
                 if (cmbComp != null && cmbComp.SelectedIndex >= 0)
@@ -279,18 +294,23 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                     cmdParams.Add(new SqlParameter("@MetodoPago", cmbComp.SelectedItem.ToString()));
                 }
 
-                // ===== Código de factura =====
-                if (cmb_Codigo_Factura_Reporte.SelectedIndex >= 0)
+                if (cmb_Codigo_Factura_Reporte.SelectedIndex >= 0 || !string.IsNullOrWhiteSpace(cmb_Codigo_Factura_Reporte.Text))
                 {
-                    sql.AppendLine("  AND f.CodigoFactura = @CodFac");
-                    cmdParams.Add(new SqlParameter("@CodFac", cmb_Codigo_Factura_Reporte.SelectedValue.ToString()));
+                    sql.AppendLine("  AND f.CodigoFactura = @CodigoFactura");
+                    cmdParams.Add(new SqlParameter("@CodigoFactura", (object)(cmb_Codigo_Factura_Reporte.SelectedValue ?? cmb_Codigo_Factura_Reporte.Text) ?? DBNull.Value));
                 }
 
-                // ===== Servicio realizado =====
                 if (cmb_Servicio_realizado_Reporte.SelectedIndex >= 0)
                 {
-                    sql.AppendLine("  AND f.TipoServicio = @Srv");
-                    cmdParams.Add(new SqlParameter("@Srv", cmb_Servicio_realizado_Reporte.SelectedValue.ToString()));
+                    sql.AppendLine("  AND f.TipoServicioID = @TipoServicioID");
+                    cmdParams.Add(new SqlParameter("@TipoServicioID", Convert.ToInt32(cmb_Servicio_realizado_Reporte.SelectedValue)));
+                }
+
+                ComboBox cmbMarca = this.Controls.Find("Cmbox_Marcas_Filtro", true).FirstOrDefault() as ComboBox;
+                if (cmbMarca != null && (cmbMarca.SelectedIndex >= 0 || !string.IsNullOrWhiteSpace(cmbMarca.Text)))
+                {
+                    sql.AppendLine("  AND mv.Nombre = @Marca");
+                    cmdParams.Add(new SqlParameter("@Marca", cmbMarca.SelectedValue?.ToString() ?? cmbMarca.Text));
                 }
 
                 sql.AppendLine("ORDER BY f.FechaMantenimiento DESC, f.CodigoFactura DESC");
@@ -304,12 +324,13 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                     _dt = t;
                     _bs.DataSource = _dt;
 
-                    // Formato de moneda para la columna Total
                     if (dgvReportes.Columns.Contains("Total"))
                         dgvReportes.Columns["Total"].DefaultCellStyle.Format = "C2";
+                    if (dgvReportes.Columns.Contains("ServicioID"))
+                        dgvReportes.Columns["ServicioID"].Visible = false;
 
-                    // KPI
                     ActualizarKpis();
+                    RenderChartsIfVisible();
                 }
             }
             catch (Exception ex)
@@ -323,42 +344,44 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         {
             try
             {
-                var filas = _dt?.Rows?.Count ?? 0;
+                int filas = _dt?.Rows?.Count ?? 0;
                 lbl_Ordenes.Text = filas.ToString();
 
                 decimal total = 0m;
                 if (_dt != null && _dt.Columns.Contains("Total"))
                 {
-                    total = _dt.AsEnumerable()
-                               .Where(r => r["Total"] != DBNull.Value)
-                               .Sum(r => r.Field<decimal>("Total"));
+                    foreach (DataRow r in _dt.Rows)
+                        total += ToDecimalSafe(r["Total"]);
                 }
                 lbl_Ingresos_totales.Text = total.ToString("C2");
 
-                var topServicio = _dt?.AsEnumerable()
-                    .Select(r => Convert.ToString(r["Servicio"]))
-                    .Where(s => !string.IsNullOrWhiteSpace(s) && s != "(Sin registro)")
-                    .GroupBy(s => s)
-                    .OrderByDescending(g => g.Count())
-                    .Select(g => $"{g.Key}")
-                    .FirstOrDefault();
+                string topServicioNombre = null;
+                if (_dt != null && _dt.Columns.Contains("ServicioID") && _dt.Columns.Contains("Servicio"))
+                {
+                    var grupos = _dt.AsEnumerable()
+                        .Where(r =>
+                            r["Servicio"] != DBNull.Value &&
+                            r["ServicioID"] != DBNull.Value &&
+                            !string.Equals(Convert.ToString(r["Servicio"]), "(Sin registro)", StringComparison.OrdinalIgnoreCase) &&
+                            !string.IsNullOrWhiteSpace(Convert.ToString(r["Servicio"])))
+                        .GroupBy(r => new { Id = Convert.ToInt32(r["ServicioID"]), Nom = Convert.ToString(r["Servicio"]) })
+                        .OrderByDescending(g => g.Count())
+                        .FirstOrDefault();
 
-                Nom_Serv_moda.Text = string.IsNullOrEmpty(topServicio) ? "—" : topServicio;
+                    topServicioNombre = grupos?.Key.Nom;
+                }
+                Nom_Serv_moda.Text = string.IsNullOrWhiteSpace(topServicioNombre) ? "—" : topServicioNombre;
             }
-            catch (Exception ex)
+            catch
             {
                 Nom_Serv_moda.Text = "—";
-                MessageBox.Show("No se pudieron calcular los totales/resúmenes.\n\nDetalle: " + ex.Message,
-                    "Reportes", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
         }
 
-        // =================== Handlers de botones ===================
         private void btn_Aplicar_Filtros_Click(object sender, EventArgs e)
         {
             CargarReportes();
 
-            // Si se combinó placa + código incompatible, limpia placa y recarga (una sola vez)
             if (_dt != null && _dt.Rows.Count == 0 &&
                 Cmbox_Select_Placa.SelectedIndex >= 0 &&
                 cmb_Codigo_Factura_Reporte.SelectedIndex >= 0)
@@ -366,12 +389,9 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                 var placa = Cmbox_Select_Placa.Text;
                 Cmbox_Select_Placa.SelectedIndex = -1;
                 Cmbox_Select_Placa.Text = string.Empty;
-
                 CargarReportes();
-
                 MessageBox.Show(
-                    $"El código de factura seleccionado no pertenece a la placa '{placa}'.\n" +
-                    $"Se limpió la placa para mostrar resultados.",
+                    $"El código de factura seleccionado no pertenece a la placa '{placa}'.\nSe limpió la placa para mostrar resultados.",
                     "Filtro inconsistente", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
@@ -380,30 +400,26 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         {
             try
             {
-                // Fechas a “vacío” (sin filtro) y formato en blanco
                 dtp_Fecha_Inicial.Checked = false; dtp_Fecha_Inicial.CustomFormat = " ";
                 dtp_Fecha_Final.Checked = false; dtp_Fecha_Final.CustomFormat = " ";
 
-                // Placa
                 Cmbox_Select_Placa.SelectedIndex = -1;
                 Cmbox_Select_Placa.Text = string.Empty;
 
-                // Mecánico
                 _selectedUserId = null;
                 txt_select_mecanico.Clear();
 
-                // Comprobante (cualquiera de los 2 nombres)
                 ComboBox cmbComp = this.Controls.Find("cmb_Comprobante_Reporte", true).FirstOrDefault() as ComboBox
                                    ?? this.Controls.Find("cmb_Comprobante", true).FirstOrDefault() as ComboBox;
                 if (cmbComp != null) { cmbComp.SelectedIndex = -1; cmbComp.Text = string.Empty; }
 
-                // Código de factura
                 cmb_Codigo_Factura_Reporte.SelectedIndex = -1; cmb_Codigo_Factura_Reporte.Text = string.Empty;
 
-                // Servicio
                 cmb_Servicio_realizado_Reporte.SelectedIndex = -1; cmb_Servicio_realizado_Reporte.Text = string.Empty;
 
-                // Recargar TODO (sin filtros)
+                ComboBox cmbMarca = this.Controls.Find("Cmbox_Marcas_Filtro", true).FirstOrDefault() as ComboBox;
+                if (cmbMarca != null) { cmbMarca.SelectedIndex = -1; cmbMarca.Text = string.Empty; }
+
                 CargarReportes();
             }
             catch (Exception ex)
@@ -450,40 +466,122 @@ namespace Formulario_Principal_Car_EFULL.Formularios
                     return;
                 }
 
-                using (var sfd = new SaveFileDialog()
-                {
-                    Filter = "Excel (*.xlsx)|*.xlsx",
-                    FileName = $"Reporte_Car-EFULL_{DateTime.Now:yyyyMMdd_HHmm}.xlsx"
-                })
+                var emp = CargarEmpresa() ?? new EmpresaDatos();
+                string marcaEmpresa = !string.IsNullOrWhiteSpace(emp.NombreComercial) ? emp.NombreComercial
+                                    : !string.IsNullOrWhiteSpace(emp.RazonSocial) ? emp.RazonSocial
+                                    : "CarEfull";
+
+                var xlPrim = XLColor.FromColor(ParseHexColor(emp.ColorPrimarioHex, Color.FromArgb(71, 92, 255)));
+                var xlSecun = XLColor.FromColor(ParseHexColor(emp.ColorSecundarioHex, Color.FromArgb(0, 194, 255)));
+                
+                var exportDt = _dt.Copy();
+                if (exportDt.Columns.Contains("ServicioID")) exportDt.Columns.Remove("ServicioID");
+
+                using (var sfd = new SaveFileDialog { Filter = "Excel (*.xlsx)|*.xlsx", FileName = $"Reporte_CarEfull_{DateTime.Now:yyyyMMdd_HHmm}.xlsx" })
                 {
                     if (sfd.ShowDialog() != DialogResult.OK) return;
 
                     using (var wb = new XLWorkbook())
                     {
                         var ws = wb.AddWorksheet("Reportes");
+                        string lastHeaderCol = ExcelCol(Math.Max(9, exportDt.Columns.Count));
 
-                        // Encabezado
-                        ws.Cell("C1").Value = "Reporte — Car-EFULL";
-                        ws.Cell("C1").Style.Font.Bold = true;
-                        ws.Cell("C1").Style.Font.FontSize = 16;
+                        ws.Range($"A1:{lastHeaderCol}1").Merge();
+                        ws.Cell("A1").Value = marcaEmpresa;
+                        ws.Cell("A1").Style.Font.SetBold().Font.SetFontSize(20).Font.SetFontColor(XLColor.White);
+                        ws.Range($"A1:{lastHeaderCol}1").Style.Fill.BackgroundColor = xlPrim;
+                        ws.Row(1).Height = 38;
 
-                        ws.Cell("C2").Value = "Generado: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm");
-                        ws.Cell("C3").Value = "Filtros: " + ResumenFiltros();
+                        ws.Cell("A3").Value = "Razón social:"; ws.Cell("A3").Style.Font.Bold = true;
+                        ws.Cell("B3").Value = emp.RazonSocial ?? marcaEmpresa;
 
-                        // Tabla
-                        var tabla = ws.Cell(5, 1).InsertTable(_dt, "TablaReportes", true);
-                        tabla.Theme = XLTableTheme.TableStyleMedium6;
+                        ws.Cell("A4").Value = "RUC:"; ws.Cell("A4").Style.Font.Bold = true;
+                        ws.Cell("B4").Value = emp.RUC ?? "";
 
-                        // Formato moneda a la columna Total (si existe)
+                        ws.Cell("A5").Value = "Dirección:"; ws.Cell("A5").Style.Font.Bold = true;
+                        ws.Cell("B5").Value = emp.Direccion ?? "";
+
+                        ws.Cell("A6").Value = "Teléfono:"; ws.Cell("A6").Style.Font.Bold = true;
+                        ws.Cell("B6").Value = emp.Telefono ?? "";
+
+                        ws.Cell("A7").Value = "Correo:"; ws.Cell("A7").Style.Font.Bold = true;
+                        ws.Cell("B7").Value = emp.Correo ?? "";
+
+                        ws.Range("A3:B7").Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                        ws.Range("A3:B7").Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                        ws.Range("A3:B7").Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+
+                        // Fecha y filtros
+                        string F(string s) => string.IsNullOrWhiteSpace(s) ? "—" : s;
+
+                        string desde = dtp_Fecha_Inicial.Checked ? dtp_Fecha_Inicial.Value.ToString("dd/MM/yyyy") : "—";
+                        string hasta = dtp_Fecha_Final.Checked ? dtp_Fecha_Final.Value.ToString("dd/MM/yyyy")
+                                            : (dtp_Fecha_Inicial.Checked ? DateTime.Today.ToString("dd/MM/yyyy") : "—");
+                        string placa = F(Cmbox_Select_Placa.Text);
+                        string mecan = F(txt_select_mecanico.Text);
+                        ComboBox cmbComp = this.Controls.Find("cmb_Comprobante_Reporte", true).FirstOrDefault() as ComboBox
+                                           ?? this.Controls.Find("cmb_Comprobante", true).FirstOrDefault() as ComboBox;
+                        string comp = (cmbComp != null && cmbComp.SelectedIndex >= 0) ? cmbComp.SelectedItem.ToString() : "Todos";
+                        string codFac = F(cmb_Codigo_Factura_Reporte.Text);
+                        string serv = F(cmb_Servicio_realizado_Reporte.Text);
+                        ComboBox cmbMarcaExcel = this.Controls.Find("Cmbox_Marcas_Filtro", true).FirstOrDefault() as ComboBox;
+                        string marcaFiltro = (cmbMarcaExcel != null && cmbMarcaExcel.SelectedIndex >= 0)
+                            ? (cmbMarcaExcel.SelectedValue?.ToString() ?? cmbMarcaExcel.Text)
+                            : "Todas";
+
+                        ws.Cell("D3").Value = "Fecha de reporte generado:"; ws.Cell("D3").Style.Font.Bold = true;
+                        ws.Cell("E3").Value = DateTime.Now; ws.Cell("E3").Style.DateFormat.Format = "dd/MM/yyyy HH:mm";
+
+                        int r = 4;
+                        void L(string label, string value)
+                        {
+                            ws.Cell(r, 4).Value = label; ws.Cell(r, 4).Style.Font.Bold = true;
+                            ws.Cell(r, 5).Value = value;
+                            r++;
+                        }
+                        L("Desde:", desde);
+                        L("Hasta:", hasta);
+                        L("Placa:", placa);
+                        L("Mecánico:", mecan);
+                        L("Comprobante:", comp);
+                        L("Código Factura:", codFac);
+                        L("Servicio:", serv);
+                        L("Marca:", marcaFiltro);
+
+                        ws.Range("D3:E10").Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
+                        ws.Range("D3:E10").Style.Border.OutsideBorder = XLBorderStyleValues.Thin;
+                        ws.Range("D3:E10").Style.Border.InsideBorder = XLBorderStyleValues.Thin;
+
+                        int startRow = 12;
+                        var table = ws.Cell(startRow, 1).InsertTable(exportDt, "TablaReportes", true);
+                        table.Theme = XLTableTheme.TableStyleMedium6;
+
+                        var header = table.HeadersRow();
+                        header.Style.Fill.BackgroundColor = xlSecun;
+                        header.Style.Font.FontColor = XLColor.Black;
+                        header.Style.Font.Bold = true;
+
                         int colTotal = -1;
-                        for (int i = 0; i < _dt.Columns.Count; i++)
-                            if (string.Equals(_dt.Columns[i].ColumnName, "Total", StringComparison.OrdinalIgnoreCase))
+                        for (int i = 0; i < exportDt.Columns.Count; i++)
+                            if (string.Equals(exportDt.Columns[i].ColumnName, "Total", StringComparison.OrdinalIgnoreCase))
                             { colTotal = i + 1; break; }
+                        if (colTotal > 0) ws.Column(colTotal).Style.NumberFormat.Format = "$#,##0.00";
 
+                        int lastDataRow = startRow + exportDt.Rows.Count;
+                        ws.Cell(lastDataRow + 1, 1).Value = "TOTAL FACTURADO:";
+                        ws.Cell(lastDataRow + 1, 1).Style.Font.Bold = true;
                         if (colTotal > 0)
-                            ws.Column(colTotal).Style.NumberFormat.Format = "$#,##0.00";
+                        {
+                            decimal tot = 0m; foreach (DataRow row in exportDt.Rows) tot += ToDecimalSafe(row["Total"]);
+                            var sumCell = ws.Cell(lastDataRow + 1, colTotal);
+                            sumCell.Value = tot; sumCell.Style.NumberFormat.Format = "$#,##0.00"; sumCell.Style.Font.Bold = true;
+                        }
 
+                        ws.SheetView.FreezeRows(startRow);
                         ws.Columns().AdjustToContents();
+                        ws.Column(1).Width = Math.Max(ws.Column(1).Width, 18);
+                        ws.PageSetup.PageOrientation = XLPageOrientation.Landscape;
+                        ws.PageSetup.FitToPages(1, 0);
 
                         wb.SaveAs(sfd.FileName);
                     }
@@ -493,41 +591,263 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Error al exportar a Excel.\n\nDetalle: " + ex.Message,
-                    "Exportar", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Error al exportar a Excel.\n\nDetalle: " + ex.Message, "Exportar", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            finally
-            {
-                _isExporting = false;
-            }
+            finally { _isExporting = false; }
         }
 
-
-        private string ResumenFiltros()
+        private EmpresaDatos CargarEmpresa()
         {
-            string fmt(string s) => string.IsNullOrWhiteSpace(s) ? "—" : s;
-
-            ComboBox cmbComp = this.Controls.Find("cmb_Comprobante_Reporte", true).FirstOrDefault() as ComboBox
-                               ?? this.Controls.Find("cmb_Comprobante", true).FirstOrDefault() as ComboBox;
-
-            string comp = (cmbComp != null && cmbComp.SelectedIndex >= 0) ? cmbComp.SelectedItem.ToString() : "Todos";
-
-            string fIni = dtp_Fecha_Inicial.Checked ? dtp_Fecha_Inicial.Value.ToString("dd/MM/yyyy") : "—";
-            string fFin = dtp_Fecha_Final.Checked ? dtp_Fecha_Final.Value.ToString("dd/MM/yyyy")
-                                                  : (dtp_Fecha_Inicial.Checked ? DateTime.Today.ToString("dd/MM/yyyy") : "—");
-
-            return $"Desde: {fIni} | Hasta: {fFin} | Placa: {fmt(Cmbox_Select_Placa.Text)} | " +
-                   $"Mecánico: {fmt(txt_select_mecanico.Text)} | Comprobante: {comp} | " +
-                   $"Código Factura: {fmt(cmb_Codigo_Factura_Reporte.Text)} | Servicio: {fmt(cmb_Servicio_realizado_Reporte.Text)}";
+            using (var cn = Conexion_SQL.OpenConnection())
+            using (var cmd = new SqlCommand(@"
+                SELECT TOP(1) EmpresaID, RazonSocial, NombreComercial, RUC, Direccion, Telefono, Correo,
+                               ColorPrimarioHex, ColorSecundarioHex, Logo
+                FROM Empresa
+                ORDER BY EmpresaID", cn))
+            using (var rd = cmd.ExecuteReader())
+            {
+                if (!rd.Read()) return null;
+                return new EmpresaDatos
+                {
+                    EmpresaID = Convert.ToInt32(rd["EmpresaID"]),
+                    RazonSocial = rd["RazonSocial"] as string,
+                    NombreComercial = rd["NombreComercial"] as string,
+                    RUC = rd["RUC"] as string,
+                    Direccion = rd["Direccion"] as string,
+                    Telefono = rd["Telefono"] as string,
+                    Correo = rd["Correo"] as string,
+                    ColorPrimarioHex = rd["ColorPrimarioHex"] as string,
+                    ColorSecundarioHex = rd["ColorSecundarioHex"] as string,
+                    Logo = rd["Logo"] == DBNull.Value ? null : (byte[])rd["Logo"]
+                };
+            }
         }
 
+        private static Color ParseHexColor(string hex, Color fallback)
+        {
+            if (string.IsNullOrWhiteSpace(hex)) return fallback;
+            hex = hex.Trim();
+            if (!hex.StartsWith("#")) hex = "#" + hex;
+            try { return ColorTranslator.FromHtml(hex); }
+            catch { return fallback; }
+        }
 
+        private static decimal ToDecimalSafe(object v)
+        {
+            if (v == null || v == DBNull.Value) return 0m;
+            if (v is decimal d) return d;
+            if (v is double db) return Convert.ToDecimal(db);
+            if (v is float f) return Convert.ToDecimal(f);
+            if (v is int i) return i;
+            if (v is long l) return l;
 
+            var s = Convert.ToString(v)?.Trim();
+            if (string.IsNullOrEmpty(s)) return 0m;
 
+            s = s.Replace("$", "").Replace("USD", "").Replace(" ", "");
+            if (decimal.TryParse(s, NumberStyles.Any, CultureInfo.CurrentCulture, out var r1)) return r1;
+            if (decimal.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var r2)) return r2;
+            return 0m;
+        }
 
+        private static string ExcelCol(int index1Based)
+        {
+            int dividend = index1Based;
+            string col = "";
+            while (dividend > 0)
+            {
+                int modulo = (dividend - 1) % 26;
+                col = Convert.ToChar('A' + modulo) + col;
+                dividend = (dividend - 1) / 26;
+            }
+            return col;
+        }
 
+        private void CrearVistaGrafica()
+        {
+            if (_pnlGrafica != null) return;
 
+            _pnlGrafica = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Visible = false,
+                BackColor = Color.White
+            };
 
+            var cont = dgvReportes.Parent;
+            cont.Controls.Add(_pnlGrafica);
+            _pnlGrafica.BringToFront();
+
+            _tabsGrafica = new TabControl { Dock = DockStyle.Fill };
+            _pnlGrafica.Controls.Add(_tabsGrafica);
+
+            _pltOrdenesPorDia = CrearFormsPlot("Órdenes por día");
+            _pltIngresosPorDia = CrearFormsPlot("Ingresos por día");
+            _pltServiciosTop = CrearFormsPlot("Servicios más frecuentes (Top 10)");
+            _pltMetodoPago = CrearFormsPlot("Método de pago (participación)");
+            _pltTecnicosTop = CrearFormsPlot("Técnicos con más ingresos (Top 10)");
+            _pltMarcasTop = CrearFormsPlot("Marcas (Top 10)");
+
+            AddTab("Órdenes por día", _pltOrdenesPorDia);
+            AddTab("Ingresos por día", _pltIngresosPorDia);
+            AddTab("Servicios (Top)", _pltServiciosTop);
+            AddTab("Método de pago", _pltMetodoPago);
+            AddTab("Técnicos (Top ingresos)", _pltTecnicosTop);
+            AddTab("Marcas (Top)", _pltMarcasTop);
+        }
+
+        private FormsPlot CrearFormsPlot(string titulo)
+        {
+            var fp = new FormsPlot() { Dock = DockStyle.Fill };
+            fp.Tag = titulo;             
+            fp.Plot.Title(titulo);       
+            return fp;
+        }
+        private void AddTab(string texto, FormsPlot fp)
+        {
+            var tp = new TabPage(texto) { Padding = new Padding(8) };
+            tp.Controls.Add(fp);
+            _tabsGrafica.TabPages.Add(tp);
+        }
+
+        private void btn_Vista_Grafica_Click(object sender, EventArgs e)
+        {
+            _pnlGrafica.Visible = true;
+            dgvReportes.Visible = false;
+
+            btn_Vista_Grafica.Visible = false;
+            btn_datagrid.Visible = true;
+
+            RenderizarGraficas();
+        }
+
+        private void btn_datagrid_Click(object sender, EventArgs e)
+        {
+            _pnlGrafica.Visible = false;
+            dgvReportes.Visible = true;
+
+            btn_Vista_Grafica.Visible = true;
+            btn_datagrid.Visible = false;
+        }
+
+        private void RenderChartsIfVisible()
+        {
+            if (_pnlGrafica != null && _pnlGrafica.Visible) RenderizarGraficas();
+        }
+
+        private void RenderizarGraficas()
+        {
+            const string CF = "Fecha del mantenimiento";
+            const string CT = "Total";
+            const string CSV = "Servicio";
+            const string CMP = "Metodo de Pago";
+            const string CTEC = "Tecnico";
+            const string CMAR = "Marca";
+
+            foreach (var fp in new[] { _pltOrdenesPorDia, _pltIngresosPorDia, _pltServiciosTop, _pltMetodoPago, _pltTecnicosTop, _pltMarcasTop })
+                fp?.Plot.Clear();
+
+            if (_dt == null || _dt.Rows.Count == 0)
+            {
+                foreach (var fp in new[] { _pltOrdenesPorDia, _pltIngresosPorDia, _pltServiciosTop, _pltMetodoPago, _pltTecnicosTop, _pltMarcasTop })
+                {
+                    string baseTitle = fp.Tag as string ?? "Gráfico";
+                    fp.Plot.Title(baseTitle + " (sin datos)");  // v5
+                    fp.Refresh();
+                }
+                return;
+            }
+
+            var rows = _dt.AsEnumerable();
+            
+            var ordDia = rows
+                .GroupBy(r => r.Field<DateTime>(CF).Date)
+                .OrderBy(g => g.Key)
+                .Select(g => (label: g.Key.ToString("dd/MM"), val: (double)g.Count()))
+                .ToList();
+            PlotBarrasSimple(_pltOrdenesPorDia, ordDia, "Órdenes");
+
+            var ingDia = rows
+                .GroupBy(r => r.Field<DateTime>(CF).Date)
+                .OrderBy(g => g.Key)
+                .Select(g => (label: g.Key.ToString("dd/MM"), val: g.Sum(rr => (double)ToDecimalSafe(rr[CT]))))
+                .ToList();
+            PlotBarrasSimple(_pltIngresosPorDia, ingDia, "Monto");
+
+            var servTop = rows
+                .Where(r => !string.IsNullOrWhiteSpace(Convert.ToString(r[CSV])) &&
+                            !string.Equals(Convert.ToString(r[CSV]), "(Sin registro)", StringComparison.OrdinalIgnoreCase))
+                .GroupBy(r => Convert.ToString(r[CSV]))
+                .Select(g => (label: g.Key, val: (double)g.Count()))
+                .OrderByDescending(x => x.val).ThenBy(x => x.label)
+                .Take(10).ToList();
+            PlotBarrasSimple(_pltServiciosTop, servTop, "Órdenes");
+
+            var pagos = rows
+                .Where(r => !string.IsNullOrWhiteSpace(Convert.ToString(r[CMP])) &&
+                            !string.Equals(Convert.ToString(r[CMP]), "(Sin registro)", StringComparison.OrdinalIgnoreCase))
+                .GroupBy(r => Convert.ToString(r[CMP]))
+                .Select(g => (label: g.Key, val: (double)g.Count()))
+                .OrderByDescending(x => x.val).ToList();
+            PlotPastelSimple(_pltMetodoPago, pagos);
+
+            var tecTop = rows
+                .Where(r => !string.IsNullOrWhiteSpace(Convert.ToString(r[CTEC])) &&
+                            !string.Equals(Convert.ToString(r[CTEC]), "(Sin técnico)", StringComparison.OrdinalIgnoreCase))
+                .GroupBy(r => Convert.ToString(r[CTEC]))
+                .Select(g => (label: g.Key, val: g.Sum(rr => (double)ToDecimalSafe(rr[CT]))))
+                .OrderByDescending(x => x.val).ThenBy(x => x.label)
+                .Take(10).ToList();
+            PlotBarrasSimple(_pltTecnicosTop, tecTop, "Ingresos");
+
+            if (_dt.Columns.Contains(CMAR))
+            {
+                var marTop = rows
+                    .Where(r => !string.IsNullOrWhiteSpace(Convert.ToString(r[CMAR])) &&
+                                !string.Equals(Convert.ToString(r[CMAR]), "(Sin registro)", StringComparison.OrdinalIgnoreCase))
+                    .GroupBy(r => Convert.ToString(r[CMAR]))
+                    .Select(g => (label: g.Key, val: (double)g.Count()))
+                    .OrderByDescending(x => x.val).ThenBy(x => x.label)
+                    .Take(10).ToList();
+                PlotBarrasSimple(_pltMarcasTop, marTop, "Órdenes");
+            }
+
+            void PlotBarrasSimple(FormsPlot fp, List<(string label, double val)> data, string yLabel)
+            {
+                var plot = fp.Plot;
+                plot.Clear();
+
+                double[] ys = data.Select(d => d.val).ToArray();
+                string[] labels = data.Select(d => d.label).ToArray();
+                double[] xs = Enumerable.Range(0, ys.Length).Select(i => (double)i).ToArray();
+
+                var bars = plot.Add.Bars(ys);
+                plot.Axes.Bottom.SetTicks(xs, labels);
+                plot.Axes.Left.Label.Text = yLabel;
+                plot.Axes.SetLimitsX(-0.5, ys.Length - 0.5);
+
+                fp.Refresh();
+            }
+
+            void PlotPastelSimple(FormsPlot fp, List<(string label, double val)> data)
+            {
+                var plot = fp.Plot;
+                plot.Clear();
+
+                double[] values = data.Select(d => d.val).ToArray();
+                string[] labels = data.Select(d => d.label).ToArray();
+                var pie = plot.Add.Pie(values);
+
+                for (int i = 0; i < pie.Slices.Count && i < labels.Length; i++)
+                    pie.Slices[i].Label = labels[i];
+
+                plot.Legend.IsVisible = true;
+
+                fp.Refresh();
+            }
+        }
+        private Label label12;
+        private Guna.UI2.WinForms.Guna2Button btn_datagrid;
         private Label label1;
         private Guna.UI2.WinForms.Guna2ShadowPanel guna2ShadowPanel1;
         private Label label5;
@@ -543,7 +863,6 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         private Guna.UI2.WinForms.Guna2ShadowPanel guna2ShadowPanel3;
         private Label label10;
         private Guna.UI2.WinForms.Guna2GradientPanel guna2GradientPanel3;
-        private Label label12;
         private Label label8;
         private Label Nom_Serv_moda;
         private Guna.UI2.WinForms.Guna2GradientPanel guna2GradientPanel2;
@@ -554,6 +873,9 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         private Label label13;
         private Label label15;
         private Label label14;
+        private Guna.UI2.WinForms.Guna2Button btn_Vista_Grafica;
+        private Guna.UI2.WinForms.Guna2ComboBox Cmbox_Marcas_Filtro;
+        private Label label17;
         public Guna.UI2.WinForms.Guna2TextBox txt_select_mecanico;
         private Guna.UI2.WinForms.Guna2Button btn_Seleccionar_Trabajador;
         private Label label16;
@@ -578,9 +900,9 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         }
         private void InitializeComponent()
         {
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle1 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle2 = new System.Windows.Forms.DataGridViewCellStyle();
-            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle3 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle4 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle5 = new System.Windows.Forms.DataGridViewCellStyle();
+            System.Windows.Forms.DataGridViewCellStyle dataGridViewCellStyle6 = new System.Windows.Forms.DataGridViewCellStyle();
             this.label1 = new System.Windows.Forms.Label();
             this.guna2ShadowPanel1 = new Guna.UI2.WinForms.Guna2ShadowPanel();
             this.cmb_Servicio_realizado_Reporte = new Guna.UI2.WinForms.Guna2ComboBox();
@@ -618,7 +940,11 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.label6 = new System.Windows.Forms.Label();
             this.lbl_Ingresos_totales = new System.Windows.Forms.Label();
             this.label15 = new System.Windows.Forms.Label();
+            this.btn_datagrid = new Guna.UI2.WinForms.Guna2Button();
             this.btn_Export_xlsx = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_Vista_Grafica = new Guna.UI2.WinForms.Guna2Button();
+            this.Cmbox_Marcas_Filtro = new Guna.UI2.WinForms.Guna2ComboBox();
+            this.label17 = new System.Windows.Forms.Label();
             this.guna2ShadowPanel1.SuspendLayout();
             this.guna2ShadowPanel2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.dgvReportes)).BeginInit();
@@ -641,6 +967,8 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             // guna2ShadowPanel1
             // 
             this.guna2ShadowPanel1.BackColor = System.Drawing.Color.Transparent;
+            this.guna2ShadowPanel1.Controls.Add(this.Cmbox_Marcas_Filtro);
+            this.guna2ShadowPanel1.Controls.Add(this.label17);
             this.guna2ShadowPanel1.Controls.Add(this.cmb_Servicio_realizado_Reporte);
             this.guna2ShadowPanel1.Controls.Add(this.label9);
             this.guna2ShadowPanel1.Controls.Add(this.cmb_Codigo_Factura_Reporte);
@@ -664,8 +992,9 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.guna2ShadowPanel1.Location = new System.Drawing.Point(17, 59);
             this.guna2ShadowPanel1.Name = "guna2ShadowPanel1";
             this.guna2ShadowPanel1.ShadowColor = System.Drawing.Color.Black;
-            this.guna2ShadowPanel1.Size = new System.Drawing.Size(295, 692);
+            this.guna2ShadowPanel1.Size = new System.Drawing.Size(295, 722);
             this.guna2ShadowPanel1.TabIndex = 45;
+            this.guna2ShadowPanel1.Paint += new System.Windows.Forms.PaintEventHandler(this.guna2ShadowPanel1_Paint);
             // 
             // cmb_Servicio_realizado_Reporte
             // 
@@ -676,8 +1005,9 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.cmb_Servicio_realizado_Reporte.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
             this.cmb_Servicio_realizado_Reporte.Font = new System.Drawing.Font("Segoe UI", 14.25F);
             this.cmb_Servicio_realizado_Reporte.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
+            this.cmb_Servicio_realizado_Reporte.IntegralHeight = false;
             this.cmb_Servicio_realizado_Reporte.ItemHeight = 30;
-            this.cmb_Servicio_realizado_Reporte.Location = new System.Drawing.Point(20, 506);
+            this.cmb_Servicio_realizado_Reporte.Location = new System.Drawing.Point(20, 563);
             this.cmb_Servicio_realizado_Reporte.Name = "cmb_Servicio_realizado_Reporte";
             this.cmb_Servicio_realizado_Reporte.Size = new System.Drawing.Size(258, 36);
             this.cmb_Servicio_realizado_Reporte.TabIndex = 97;
@@ -687,7 +1017,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             // 
             this.label9.AutoSize = true;
             this.label9.Font = new System.Drawing.Font("Montserrat SemiBold", 8.999999F, System.Drawing.FontStyle.Bold);
-            this.label9.Location = new System.Drawing.Point(17, 485);
+            this.label9.Location = new System.Drawing.Point(17, 542);
             this.label9.Name = "label9";
             this.label9.Size = new System.Drawing.Size(113, 18);
             this.label9.TabIndex = 96;
@@ -702,8 +1032,9 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.cmb_Codigo_Factura_Reporte.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
             this.cmb_Codigo_Factura_Reporte.Font = new System.Drawing.Font("Segoe UI", 14.25F);
             this.cmb_Codigo_Factura_Reporte.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
+            this.cmb_Codigo_Factura_Reporte.IntegralHeight = false;
             this.cmb_Codigo_Factura_Reporte.ItemHeight = 30;
-            this.cmb_Codigo_Factura_Reporte.Location = new System.Drawing.Point(20, 434);
+            this.cmb_Codigo_Factura_Reporte.Location = new System.Drawing.Point(20, 491);
             this.cmb_Codigo_Factura_Reporte.Name = "cmb_Codigo_Factura_Reporte";
             this.cmb_Codigo_Factura_Reporte.Size = new System.Drawing.Size(258, 36);
             this.cmb_Codigo_Factura_Reporte.TabIndex = 95;
@@ -713,7 +1044,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             // 
             this.label7.AutoSize = true;
             this.label7.Font = new System.Drawing.Font("Montserrat SemiBold", 8.999999F, System.Drawing.FontStyle.Bold);
-            this.label7.Location = new System.Drawing.Point(17, 413);
+            this.label7.Location = new System.Drawing.Point(17, 470);
             this.label7.Name = "label7";
             this.label7.Size = new System.Drawing.Size(98, 18);
             this.label7.TabIndex = 94;
@@ -732,7 +1063,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.btn_Limpiar_filtros.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
             this.btn_Limpiar_filtros.ImageOffset = new System.Drawing.Point(8, -1);
             this.btn_Limpiar_filtros.ImageSize = new System.Drawing.Size(25, 25);
-            this.btn_Limpiar_filtros.Location = new System.Drawing.Point(20, 625);
+            this.btn_Limpiar_filtros.Location = new System.Drawing.Point(20, 666);
             this.btn_Limpiar_filtros.Name = "btn_Limpiar_filtros";
             this.btn_Limpiar_filtros.ShadowDecoration.BorderRadius = 14;
             this.btn_Limpiar_filtros.Size = new System.Drawing.Size(258, 38);
@@ -754,7 +1085,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.btn_Aplicar_Filtros.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
             this.btn_Aplicar_Filtros.ImageOffset = new System.Drawing.Point(8, -2);
             this.btn_Aplicar_Filtros.ImageSize = new System.Drawing.Size(26, 26);
-            this.btn_Aplicar_Filtros.Location = new System.Drawing.Point(20, 581);
+            this.btn_Aplicar_Filtros.Location = new System.Drawing.Point(20, 622);
             this.btn_Aplicar_Filtros.Name = "btn_Aplicar_Filtros";
             this.btn_Aplicar_Filtros.ShadowDecoration.BorderRadius = 14;
             this.btn_Aplicar_Filtros.Size = new System.Drawing.Size(258, 38);
@@ -772,7 +1103,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.cmb_Comprobante.Font = new System.Drawing.Font("Segoe UI", 14.25F);
             this.cmb_Comprobante.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
             this.cmb_Comprobante.ItemHeight = 30;
-            this.cmb_Comprobante.Location = new System.Drawing.Point(20, 363);
+            this.cmb_Comprobante.Location = new System.Drawing.Point(20, 420);
             this.cmb_Comprobante.Name = "cmb_Comprobante";
             this.cmb_Comprobante.Size = new System.Drawing.Size(258, 36);
             this.cmb_Comprobante.TabIndex = 93;
@@ -782,7 +1113,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             // 
             this.label16.AutoSize = true;
             this.label16.Font = new System.Drawing.Font("Montserrat SemiBold", 8.999999F, System.Drawing.FontStyle.Bold);
-            this.label16.Location = new System.Drawing.Point(17, 342);
+            this.label16.Location = new System.Drawing.Point(17, 399);
             this.label16.Name = "label16";
             this.label16.Size = new System.Drawing.Size(94, 18);
             this.label16.TabIndex = 92;
@@ -803,7 +1134,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.btn_Seleccionar_Trabajador.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
             this.btn_Seleccionar_Trabajador.ImageOffset = new System.Drawing.Point(-6, -2);
             this.btn_Seleccionar_Trabajador.ImageSize = new System.Drawing.Size(25, 25);
-            this.btn_Seleccionar_Trabajador.Location = new System.Drawing.Point(245, 292);
+            this.btn_Seleccionar_Trabajador.Location = new System.Drawing.Point(245, 349);
             this.btn_Seleccionar_Trabajador.Name = "btn_Seleccionar_Trabajador";
             this.btn_Seleccionar_Trabajador.ShadowDecoration.BorderRadius = 14;
             this.btn_Seleccionar_Trabajador.Size = new System.Drawing.Size(33, 36);
@@ -823,7 +1154,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.txt_select_mecanico.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
             this.txt_select_mecanico.Font = new System.Drawing.Font("Montserrat Medium", 12F, System.Drawing.FontStyle.Bold);
             this.txt_select_mecanico.HoverState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
-            this.txt_select_mecanico.Location = new System.Drawing.Point(20, 292);
+            this.txt_select_mecanico.Location = new System.Drawing.Point(20, 349);
             this.txt_select_mecanico.Margin = new System.Windows.Forms.Padding(4, 5, 4, 5);
             this.txt_select_mecanico.Multiline = true;
             this.txt_select_mecanico.Name = "txt_select_mecanico";
@@ -843,6 +1174,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.Cmbox_Select_Placa.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
             this.Cmbox_Select_Placa.Font = new System.Drawing.Font("Segoe UI", 14.25F);
             this.Cmbox_Select_Placa.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
+            this.Cmbox_Select_Placa.IntegralHeight = false;
             this.Cmbox_Select_Placa.ItemHeight = 30;
             this.Cmbox_Select_Placa.Location = new System.Drawing.Point(20, 222);
             this.Cmbox_Select_Placa.Name = "Cmbox_Select_Placa";
@@ -864,7 +1196,7 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             // 
             this.label14.AutoSize = true;
             this.label14.Font = new System.Drawing.Font("Montserrat SemiBold", 8.999999F, System.Drawing.FontStyle.Bold);
-            this.label14.Location = new System.Drawing.Point(17, 269);
+            this.label14.Location = new System.Drawing.Point(17, 326);
             this.label14.Name = "label14";
             this.label14.Size = new System.Drawing.Size(142, 18);
             this.label14.TabIndex = 89;
@@ -946,40 +1278,40 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.guna2ShadowPanel2.Location = new System.Drawing.Point(318, 235);
             this.guna2ShadowPanel2.Name = "guna2ShadowPanel2";
             this.guna2ShadowPanel2.ShadowColor = System.Drawing.Color.Black;
-            this.guna2ShadowPanel2.Size = new System.Drawing.Size(882, 516);
+            this.guna2ShadowPanel2.Size = new System.Drawing.Size(882, 546);
             this.guna2ShadowPanel2.TabIndex = 46;
             // 
             // dgvReportes
             // 
             this.dgvReportes.AllowUserToAddRows = false;
-            dataGridViewCellStyle1.BackColor = System.Drawing.Color.White;
-            this.dgvReportes.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle1;
+            dataGridViewCellStyle4.BackColor = System.Drawing.Color.White;
+            this.dgvReportes.AlternatingRowsDefaultCellStyle = dataGridViewCellStyle4;
             this.dgvReportes.AutoSizeRowsMode = System.Windows.Forms.DataGridViewAutoSizeRowsMode.AllCells;
             this.dgvReportes.BorderStyle = System.Windows.Forms.BorderStyle.Fixed3D;
-            dataGridViewCellStyle2.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle2.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(88)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle2.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            dataGridViewCellStyle2.ForeColor = System.Drawing.Color.White;
-            dataGridViewCellStyle2.SelectionBackColor = System.Drawing.SystemColors.Highlight;
-            dataGridViewCellStyle2.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
-            dataGridViewCellStyle2.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
-            this.dgvReportes.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle2;
+            dataGridViewCellStyle5.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle5.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(100)))), ((int)(((byte)(88)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle5.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle5.ForeColor = System.Drawing.Color.White;
+            dataGridViewCellStyle5.SelectionBackColor = System.Drawing.SystemColors.Highlight;
+            dataGridViewCellStyle5.SelectionForeColor = System.Drawing.SystemColors.HighlightText;
+            dataGridViewCellStyle5.WrapMode = System.Windows.Forms.DataGridViewTriState.True;
+            this.dgvReportes.ColumnHeadersDefaultCellStyle = dataGridViewCellStyle5;
             this.dgvReportes.ColumnHeadersHeight = 4;
             this.dgvReportes.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.EnableResizing;
             this.dgvReportes.Cursor = System.Windows.Forms.Cursors.Default;
-            dataGridViewCellStyle3.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
-            dataGridViewCellStyle3.BackColor = System.Drawing.Color.White;
-            dataGridViewCellStyle3.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            dataGridViewCellStyle3.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
-            dataGridViewCellStyle3.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
-            dataGridViewCellStyle3.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
-            dataGridViewCellStyle3.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
-            this.dgvReportes.DefaultCellStyle = dataGridViewCellStyle3;
+            dataGridViewCellStyle6.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleLeft;
+            dataGridViewCellStyle6.BackColor = System.Drawing.Color.White;
+            dataGridViewCellStyle6.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            dataGridViewCellStyle6.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
+            dataGridViewCellStyle6.SelectionBackColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
+            dataGridViewCellStyle6.SelectionForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(71)))), ((int)(((byte)(69)))), ((int)(((byte)(94)))));
+            dataGridViewCellStyle6.WrapMode = System.Windows.Forms.DataGridViewTriState.False;
+            this.dgvReportes.DefaultCellStyle = dataGridViewCellStyle6;
             this.dgvReportes.GridColor = System.Drawing.Color.FromArgb(((int)(((byte)(231)))), ((int)(((byte)(229)))), ((int)(((byte)(255)))));
             this.dgvReportes.Location = new System.Drawing.Point(3, 3);
             this.dgvReportes.Name = "dgvReportes";
             this.dgvReportes.RowHeadersVisible = false;
-            this.dgvReportes.Size = new System.Drawing.Size(876, 510);
+            this.dgvReportes.Size = new System.Drawing.Size(876, 540);
             this.dgvReportes.TabIndex = 71;
             this.dgvReportes.ThemeStyle.AlternatingRowsStyle.BackColor = System.Drawing.Color.White;
             this.dgvReportes.ThemeStyle.AlternatingRowsStyle.Font = null;
@@ -1179,6 +1511,28 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.label15.TabIndex = 69;
             this.label15.Text = "Histórico técnico, operativo y financiero";
             // 
+            // btn_datagrid
+            // 
+            this.btn_datagrid.Animated = true;
+            this.btn_datagrid.BorderRadius = 8;
+            this.btn_datagrid.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_datagrid.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_datagrid.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_datagrid.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_datagrid.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(153)))), ((int)(((byte)(165)))), ((int)(((byte)(221)))));
+            this.btn_datagrid.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.btn_datagrid.ForeColor = System.Drawing.Color.White;
+            this.btn_datagrid.Image = global::Union_Formularios.Properties.Resources.icon_grid1;
+            this.btn_datagrid.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_datagrid.ImageOffset = new System.Drawing.Point(8, -1);
+            this.btn_datagrid.ImageSize = new System.Drawing.Size(25, 25);
+            this.btn_datagrid.Location = new System.Drawing.Point(672, 14);
+            this.btn_datagrid.Name = "btn_datagrid";
+            this.btn_datagrid.ShadowDecoration.BorderRadius = 14;
+            this.btn_datagrid.Size = new System.Drawing.Size(247, 42);
+            this.btn_datagrid.TabIndex = 71;
+            this.btn_datagrid.Text = "Vista de tablas";
+            // 
             // btn_Export_xlsx
             // 
             this.btn_Export_xlsx.Animated = true;
@@ -1202,15 +1556,66 @@ namespace Formulario_Principal_Car_EFULL.Formularios
             this.btn_Export_xlsx.Text = "Exportar a Excel";
             this.btn_Export_xlsx.Click += new System.EventHandler(this.btn_Export_xlsx_Click);
             // 
+            // btn_Vista_Grafica
+            // 
+            this.btn_Vista_Grafica.Animated = true;
+            this.btn_Vista_Grafica.BorderRadius = 8;
+            this.btn_Vista_Grafica.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Vista_Grafica.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Vista_Grafica.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Vista_Grafica.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Vista_Grafica.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(249)))), ((int)(((byte)(197)))), ((int)(((byte)(127)))));
+            this.btn_Vista_Grafica.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.btn_Vista_Grafica.ForeColor = System.Drawing.Color.White;
+            this.btn_Vista_Grafica.Image = global::Union_Formularios.Properties.Resources.barra_grafica;
+            this.btn_Vista_Grafica.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Vista_Grafica.ImageOffset = new System.Drawing.Point(8, -1);
+            this.btn_Vista_Grafica.ImageSize = new System.Drawing.Size(25, 25);
+            this.btn_Vista_Grafica.Location = new System.Drawing.Point(672, 14);
+            this.btn_Vista_Grafica.Name = "btn_Vista_Grafica";
+            this.btn_Vista_Grafica.ShadowDecoration.BorderRadius = 14;
+            this.btn_Vista_Grafica.Size = new System.Drawing.Size(247, 42);
+            this.btn_Vista_Grafica.TabIndex = 72;
+            this.btn_Vista_Grafica.Text = "Vista gráfica";
+            // 
+            // Cmbox_Marcas_Filtro
+            // 
+            this.Cmbox_Marcas_Filtro.BackColor = System.Drawing.Color.Transparent;
+            this.Cmbox_Marcas_Filtro.DrawMode = System.Windows.Forms.DrawMode.OwnerDrawFixed;
+            this.Cmbox_Marcas_Filtro.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.Cmbox_Marcas_Filtro.FocusedColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
+            this.Cmbox_Marcas_Filtro.FocusedState.BorderColor = System.Drawing.Color.FromArgb(((int)(((byte)(94)))), ((int)(((byte)(148)))), ((int)(((byte)(255)))));
+            this.Cmbox_Marcas_Filtro.Font = new System.Drawing.Font("Segoe UI", 14.25F);
+            this.Cmbox_Marcas_Filtro.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(68)))), ((int)(((byte)(88)))), ((int)(((byte)(112)))));
+            this.Cmbox_Marcas_Filtro.IntegralHeight = false;
+            this.Cmbox_Marcas_Filtro.ItemHeight = 30;
+            this.Cmbox_Marcas_Filtro.Location = new System.Drawing.Point(20, 282);
+            this.Cmbox_Marcas_Filtro.Name = "Cmbox_Marcas_Filtro";
+            this.Cmbox_Marcas_Filtro.Size = new System.Drawing.Size(258, 36);
+            this.Cmbox_Marcas_Filtro.TabIndex = 99;
+            this.Cmbox_Marcas_Filtro.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            // 
+            // label17
+            // 
+            this.label17.AutoSize = true;
+            this.label17.Font = new System.Drawing.Font("Montserrat SemiBold", 8.999999F, System.Drawing.FontStyle.Bold);
+            this.label17.Location = new System.Drawing.Point(17, 261);
+            this.label17.Name = "label17";
+            this.label17.Size = new System.Drawing.Size(45, 18);
+            this.label17.TabIndex = 98;
+            this.label17.Text = "Marca";
+            // 
             // Formulario_Reportes
             // 
             this.ClientSize = new System.Drawing.Size(1212, 793);
+            this.Controls.Add(this.btn_Vista_Grafica);
             this.Controls.Add(this.label15);
             this.Controls.Add(this.guna2ShadowPanel3);
             this.Controls.Add(this.btn_Export_xlsx);
             this.Controls.Add(this.guna2ShadowPanel2);
             this.Controls.Add(this.guna2ShadowPanel1);
             this.Controls.Add(this.label1);
+            this.Controls.Add(this.btn_datagrid);
             this.Name = "Formulario_Reportes";
             this.Text = "Reportes";
             this.Load += new System.EventHandler(this.Formulario_Reportes_Load);
@@ -1231,6 +1636,11 @@ namespace Formulario_Principal_Car_EFULL.Formularios
         }
 
         private void Formulario_Reportes_Load(object sender, EventArgs e)
+        {
+
+        }
+
+        private void guna2ShadowPanel1_Paint(object sender, PaintEventArgs e)
         {
 
         }

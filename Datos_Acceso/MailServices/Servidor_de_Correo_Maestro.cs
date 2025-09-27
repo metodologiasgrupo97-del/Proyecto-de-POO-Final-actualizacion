@@ -1,10 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Net.Mail;
 using System.Net;
+using System.Net.Mail;
+using System.Text;
 
 namespace Datos_Acceso.MailServices
 {
@@ -16,32 +14,42 @@ namespace Datos_Acceso.MailServices
         protected string host { get; set; }
         protected int port { get; set; }
         protected bool ssl { get; set; }
-        protected void InicializarSMTP() 
+
+        protected void InicializarSMTP()
         {
-            smtpClient = new SmtpClient();
-            smtpClient.Credentials = new NetworkCredential(senderMail, password);
-            smtpClient.Host = host;
-            smtpClient.Port = port;
+            smtpClient = new SmtpClient(host, port);
             smtpClient.EnableSsl = ssl;
+            smtpClient.UseDefaultCredentials = false;
+            smtpClient.Credentials = new NetworkCredential(senderMail, password);
+            smtpClient.DeliveryMethod = SmtpDeliveryMethod.Network;
+            smtpClient.Timeout = 15000;
         }
 
-        public void enviarmensajedecorreo (string asunto, string cuerpo, List<string> destinatario_Correo) 
+        public bool EnviarCorreo(string asunto, string cuerpo, List<string> destinatarios, out string error)
         {
-            var mailMessage = new MailMessage();
+            error = null;
+            var mailMessage = new MailMessage
+            {
+                From = new MailAddress(senderMail),
+                Subject = asunto,
+                Body = cuerpo,
+                BodyEncoding = Encoding.UTF8,
+                SubjectEncoding = Encoding.UTF8,
+                IsBodyHtml = false,
+                Priority = MailPriority.Normal
+            };
+            foreach (var to in destinatarios) mailMessage.To.Add(to);
             try
             {
-                mailMessage.From = new MailAddress(senderMail);
-                foreach (string mail in destinatario_Correo) 
-                {
-                    mailMessage.To.Add(mail);
-                }
-                mailMessage.Subject = asunto; 
-                mailMessage.Body = cuerpo;
-                mailMessage.Priority = MailPriority.Normal;
                 smtpClient.Send(mailMessage);
+                return true;
             }
-            catch (Exception) { }
-            finally 
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
+            }
+            finally
             {
                 mailMessage.Dispose();
                 smtpClient.Dispose();

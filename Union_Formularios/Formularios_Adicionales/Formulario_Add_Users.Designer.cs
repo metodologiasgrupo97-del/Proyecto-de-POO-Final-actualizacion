@@ -43,7 +43,7 @@
             this.guna2Separator1 = new Guna.UI2.WinForms.Guna2Separator();
             this.guna2GradientPanel2 = new Guna.UI2.WinForms.Guna2GradientPanel();
             this.guna2Button4 = new Guna.UI2.WinForms.Guna2Button();
-            this.guna2Button5 = new Guna.UI2.WinForms.Guna2Button();
+            this.btnRegistrar = new Guna.UI2.WinForms.Guna2Button();
             this.label1 = new System.Windows.Forms.Label();
             this.pbFoto = new CustomControls.RJControls.Imagen_Circular();
             this.lbl_descr_edit_profil = new System.Windows.Forms.Label();
@@ -60,6 +60,8 @@
             this.edt_dash_trabajador = new Guna.UI2.WinForms.Guna2Button();
             this.add_trabajador_trabajador = new Guna.UI2.WinForms.Guna2Button();
             this.edt_perfil_trabajador = new Guna.UI2.WinForms.Guna2Button();
+            this.btn_Edt_Usu = new Guna.UI2.WinForms.Guna2Button();
+            this.edt_configproducts_trabajador = new Guna.UI2.WinForms.Guna2Button();
             this.guna2GradientPanel2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.pbFoto)).BeginInit();
             this.SuspendLayout();
@@ -171,6 +173,7 @@
             this.txt_Edit_LastName_Profile.SelectedText = "";
             this.txt_Edit_LastName_Profile.Size = new System.Drawing.Size(269, 36);
             this.txt_Edit_LastName_Profile.TabIndex = 35;
+            this.txt_Edit_LastName_Profile.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_Edit_LastName_Profile_KeyPress);
             // 
             // label3
             // 
@@ -201,6 +204,7 @@
             this.txt_Edit_Name_Profile.SelectedText = "";
             this.txt_Edit_Name_Profile.Size = new System.Drawing.Size(269, 36);
             this.txt_Edit_Name_Profile.TabIndex = 33;
+            this.txt_Edit_Name_Profile.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_Edit_Name_Profile_KeyPress);
             // 
             // label2
             // 
@@ -244,7 +248,7 @@
             // 
             this.guna2GradientPanel2.BorderRadius = 10;
             this.guna2GradientPanel2.Controls.Add(this.guna2Button4);
-            this.guna2GradientPanel2.Controls.Add(this.guna2Button5);
+            this.guna2GradientPanel2.Controls.Add(this.btnRegistrar);
             this.guna2GradientPanel2.Controls.Add(this.label1);
             this.guna2GradientPanel2.Controls.Add(this.pbFoto);
             this.guna2GradientPanel2.FillColor = System.Drawing.Color.White;
@@ -280,27 +284,27 @@
             this.guna2Button4.Text = "Cambiar foto de perfil";
             this.guna2Button4.Click += new System.EventHandler(this.btnSubirFoto_Click);
             // 
-            // guna2Button5
+            // btnRegistrar
             // 
-            this.guna2Button5.Animated = true;
-            this.guna2Button5.BorderRadius = 8;
-            this.guna2Button5.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button5.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
-            this.guna2Button5.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
-            this.guna2Button5.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
-            this.guna2Button5.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
-            this.guna2Button5.ForeColor = System.Drawing.Color.White;
-            this.guna2Button5.Image = global::Union_Formularios.Properties.Resources.icon_download;
-            this.guna2Button5.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
-            this.guna2Button5.ImageOffset = new System.Drawing.Point(8, -1);
-            this.guna2Button5.ImageSize = new System.Drawing.Size(25, 25);
-            this.guna2Button5.Location = new System.Drawing.Point(27, 347);
-            this.guna2Button5.Name = "guna2Button5";
-            this.guna2Button5.ShadowDecoration.BorderRadius = 14;
-            this.guna2Button5.Size = new System.Drawing.Size(284, 45);
-            this.guna2Button5.TabIndex = 34;
-            this.guna2Button5.Text = "Guardar";
-            this.guna2Button5.Click += new System.EventHandler(this.btnRegistrar_Click);
+            this.btnRegistrar.Animated = true;
+            this.btnRegistrar.BorderRadius = 8;
+            this.btnRegistrar.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btnRegistrar.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btnRegistrar.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btnRegistrar.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btnRegistrar.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.btnRegistrar.ForeColor = System.Drawing.Color.White;
+            this.btnRegistrar.Image = global::Union_Formularios.Properties.Resources.icon_download;
+            this.btnRegistrar.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btnRegistrar.ImageOffset = new System.Drawing.Point(8, -1);
+            this.btnRegistrar.ImageSize = new System.Drawing.Size(25, 25);
+            this.btnRegistrar.Location = new System.Drawing.Point(27, 347);
+            this.btnRegistrar.Name = "btnRegistrar";
+            this.btnRegistrar.ShadowDecoration.BorderRadius = 14;
+            this.btnRegistrar.Size = new System.Drawing.Size(284, 45);
+            this.btnRegistrar.TabIndex = 34;
+            this.btnRegistrar.Text = "Guardar";
+            this.btnRegistrar.Click += new System.EventHandler(this.btnRegistrar_Click);
             // 
             // label1
             // 
@@ -464,6 +468,7 @@
             this.txt_numtelf_secun.TabIndex = 70;
             this.txt_numtelf_secun.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
             this.txt_numtelf_secun.Visible = false;
+            this.txt_numtelf_secun.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.txt_numtelf_secun_KeyPress);
             // 
             // btn_Mostrar_numtelf_secundario
             // 
@@ -568,12 +573,55 @@
             this.edt_perfil_trabajador.Text = "Editar Perfil";
             this.edt_perfil_trabajador.Click += new System.EventHandler(this.guna2Button1_Click);
             // 
+            // btn_Edt_Usu
+            // 
+            this.btn_Edt_Usu.Animated = true;
+            this.btn_Edt_Usu.BorderRadius = 8;
+            this.btn_Edt_Usu.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Edt_Usu.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.btn_Edt_Usu.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.btn_Edt_Usu.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.btn_Edt_Usu.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(30)))), ((int)(((byte)(182)))), ((int)(((byte)(130)))));
+            this.btn_Edt_Usu.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.btn_Edt_Usu.ForeColor = System.Drawing.Color.White;
+            this.btn_Edt_Usu.Image = global::Union_Formularios.Properties.Resources.edit_icon;
+            this.btn_Edt_Usu.ImageAlign = System.Windows.Forms.HorizontalAlignment.Left;
+            this.btn_Edt_Usu.ImageOffset = new System.Drawing.Point(8, -1);
+            this.btn_Edt_Usu.ImageSize = new System.Drawing.Size(25, 25);
+            this.btn_Edt_Usu.Location = new System.Drawing.Point(210, 557);
+            this.btn_Edt_Usu.Name = "btn_Edt_Usu";
+            this.btn_Edt_Usu.ShadowDecoration.BorderRadius = 14;
+            this.btn_Edt_Usu.Size = new System.Drawing.Size(284, 45);
+            this.btn_Edt_Usu.TabIndex = 36;
+            this.btn_Edt_Usu.Text = "Editar Trabajadores";
+            // 
+            // edt_configproducts_trabajador
+            // 
+            this.edt_configproducts_trabajador.Animated = true;
+            this.edt_configproducts_trabajador.BackColor = System.Drawing.Color.Transparent;
+            this.edt_configproducts_trabajador.DisabledState.BorderColor = System.Drawing.Color.DarkGray;
+            this.edt_configproducts_trabajador.DisabledState.CustomBorderColor = System.Drawing.Color.DarkGray;
+            this.edt_configproducts_trabajador.DisabledState.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(169)))), ((int)(((byte)(169)))), ((int)(((byte)(169)))));
+            this.edt_configproducts_trabajador.DisabledState.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(141)))), ((int)(((byte)(141)))), ((int)(((byte)(141)))));
+            this.edt_configproducts_trabajador.FillColor = System.Drawing.Color.FromArgb(((int)(((byte)(133)))), ((int)(((byte)(79)))), ((int)(((byte)(166)))));
+            this.edt_configproducts_trabajador.Font = new System.Drawing.Font("Montserrat SemiBold", 12F, System.Drawing.FontStyle.Bold);
+            this.edt_configproducts_trabajador.ForeColor = System.Drawing.Color.White;
+            this.edt_configproducts_trabajador.Image = global::Union_Formularios.Properties.Resources.icon_config_tw;
+            this.edt_configproducts_trabajador.ImageSize = new System.Drawing.Size(30, 30);
+            this.edt_configproducts_trabajador.Location = new System.Drawing.Point(672, 8);
+            this.edt_configproducts_trabajador.Name = "edt_configproducts_trabajador";
+            this.edt_configproducts_trabajador.Size = new System.Drawing.Size(270, 61);
+            this.edt_configproducts_trabajador.TabIndex = 74;
+            this.edt_configproducts_trabajador.Text = "Configurar Productos";
+            // 
             // Formulario_Add_Users
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.AutoSize = true;
             this.ClientSize = new System.Drawing.Size(1122, 680);
+            this.Controls.Add(this.edt_configproducts_trabajador);
+            this.Controls.Add(this.btn_Edt_Usu);
             this.Controls.Add(this.btn_Mostrar_numtelf_secundario);
             this.Controls.Add(this.lbl_num_secun_593);
             this.Controls.Add(this.lbl_numtelf_secund);
@@ -629,7 +677,7 @@
         private Guna.UI2.WinForms.Guna2Separator guna2Separator1;
         private Guna.UI2.WinForms.Guna2GradientPanel guna2GradientPanel2;
         private Guna.UI2.WinForms.Guna2Button guna2Button4;
-        private Guna.UI2.WinForms.Guna2Button guna2Button5;
+        private Guna.UI2.WinForms.Guna2Button btnRegistrar;
         private System.Windows.Forms.Label label1;
         private CustomControls.RJControls.Imagen_Circular pbFoto;
         private System.Windows.Forms.Label lbl_descr_edit_profil;
@@ -646,5 +694,7 @@
         private System.Windows.Forms.Label lbl_numtelf_secund;
         private Guna.UI2.WinForms.Guna2TextBox txt_numtelf_secun;
         private Guna.UI2.WinForms.Guna2Button btn_Mostrar_numtelf_secundario;
+        private Guna.UI2.WinForms.Guna2Button btn_Edt_Usu;
+        private Guna.UI2.WinForms.Guna2Button edt_configproducts_trabajador;
     }
 }
